@@ -30,7 +30,7 @@ def brush(css):
         near = lambda *steps: ",".join(f"var(--p{(r + a) * W + c + b})" for a, b in steps
                                        if 0 <= r + a < W and 0 <= c + b < W)
         css.declare(f"ink{i}", f"max(var(--p{i}),{SIDE}*max({near((-1, 0), (1, 0), (0, -1), (0, 1))}),"
-                               f"{CORNER}*max({near((-1, -1), (-1, 1), (1, -1), (1, 1))}))", inherits=True)
+                               f"{CORNER}*max({near((-1, -1), (-1, 1), (1, -1), (1, 1))}))")
 
 
 def center(css):
@@ -62,22 +62,30 @@ def demo_css(samples):
     brush(ink)
     center(mid)
     out = [(ROOT / "src/demo.css").read_text(), "\n/* From here: made by tools/build.py. */",
-           *path.props, *ink.props, *mid.props]
-    # The path of the mouse. A cell under the mouse sets its property --p to 1
-    # immediately. To go back to 0, the property must wait for a delay of 11 days.
-    out.append(".ink{transition-property:" + ",".join(f"--p{i}" for i in range(N)) + ";transition-delay:"
-               + ",".join(f"var(--d{i},1000000s)" for i in range(N)) + "}")
-    for i in range(N):
-        out.append(f".pad:is(:active,#hover:checked ~ *):has(>:nth-child({i + 1}):hover)~.ink{{--p{i}:1;--d{i}:0s}}")
-        out.append(f".view>:nth-child({i + 1}){{--gray:var(--ink{i})}}")
-    out.append("/* The brush */\n.sheet{" + ";\n".join(ink.decls) + "}")
+           *ink.props, *mid.props]
+    # The path of the mouse. :has() is slow, so there is no rule for each of the
+    # 784 cells. There are only 28 rules for the rows and 28 rules for the columns:
+    # the row and the column below the mouse are 1. The property --p of a cell is
+    # row * column. When it becomes 1, the delay is 0, so it changes immediately.
+    # To go back to 0, it must wait for a delay of 11 days.
+    for i in range(W):
+        for name, cell in (("row", f">:nth-child({i + 1}):hover"), ("col", f">*>:nth-child({i + 1}):hover")):
+            path.register(f"{name}{i}")
+            out.append(f".pad:is(:active,#hover:checked ~ *):has({cell})~.ink{{--{name}{i}:1}}")
+    path.register("draw", inherits=True)
+    cells = [f"var(--row{i // W})*var(--col{i % W})" for i in range(N)]
+    out.append(".ink{" + ";\n".join(f"--p{i}:calc({c})" for i, c in enumerate(cells)))
+    out.append(";transition-property:--draw," + ",".join(f"--p{i}" for i in range(N)))
+    out.append(";transition-delay:var(--wait,.25s)," + ",".join(f"calc(1000000s*(1 - {c}))" for c in cells) + "}")
+    out.append("/* The brush */\n.result{" + ";\n".join(ink.decls) + "}")
     out.append("/* Move the digit to the center */\n.result{" + ";\n".join(mid.decls) + "}")
     for d, img in enumerate(samples):
         values = ";".join(f"--ink{i}:{v:.3g}" for i, v in enumerate(img.flatten()))
-        out.append(f"#s{d}:checked~.ink .sheet>*{{{values}}}")
-        out.append(f"label[for=s{d}]::before{{--img:url({png(img)})}}")
+        out.append(f"#s{d}:checked~.ink .result{{{values}}}")
+        out.append(f"#s{d}:checked~.pad,label[for=s{d}]::before{{--img:url({png(img)})}}")
     for d in range(10):
         out.append(f".bars>:nth-child({d + 1}){{--y:var(--y{d})}}")
+    out += path.props
     return "\n".join(out) + "\n"
 
 
@@ -85,7 +93,7 @@ def html():
     t = (ROOT / "src/demo.html").read_text()
     radios = "".join(f'<input type="radio" name="image" id="s{d}">' for d in range(10))
     labels = "".join(f'<label for="s{d}">Test image of a {d}</label>' for d in range(10))
-    for k, v in {"RADIOS": radios, "LABELS": labels, "CELLS": "<i></i>" * N, "PIXELS": "<b></b>" * N,
+    for k, v in {"RADIOS": radios, "LABELS": labels, "CELLS": ("<div>" + "<i></i>" * W + "</div>") * W,
                  "BARS": "".join(f"<li>{d}</li>" for d in range(10))}.items():
         t = t.replace("{{" + k + "}}", v)
     return t

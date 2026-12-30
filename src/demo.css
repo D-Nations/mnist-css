@@ -7,21 +7,34 @@ p{margin:8px 0 24px}
 form{position:relative}
 input{position:absolute;opacity:0;pointer-events:none}
 
-/* .pad has the cells that feel the mouse. .view shows the ink above it. */
-.pad,.view{display:grid;grid-template:repeat(28,var(--cell))/repeat(28,var(--cell));width:max-content;border:1px solid var(--line);border-radius:4px}
-.pad{cursor:crosshair;user-select:none;-webkit-user-select:none;touch-action:none}
-.view{filter:blur(calc(.35*var(--cell)));position:absolute;top:0;left:0;pointer-events:none;border-color:transparent}
-.view>*{background:rgb(from var(--text) r g b/var(--gray))}
-#draw:not(:checked)~.pad{pointer-events:none}
+/* The drawing. Each cell shows its own ink: a soft dot, three cells wide. The dot
+   appears immediately. To go away, it must wait for a transition delay of 11 days.
+   Only one cell changes for each mouse move, so this is fast. */
+.pad{position:relative;width:max-content;overflow:hidden;
+  border:1px solid var(--line);border-radius:4px;cursor:crosshair;user-select:none;-webkit-user-select:none;touch-action:none}
+.pad>*{display:flex}
+.pad i{position:relative;width:var(--cell);height:var(--cell)}
+.pad i::before{content:"";position:absolute;inset:-100%;pointer-events:none;opacity:0;transition:opacity 0s 1000000s;
+  background:radial-gradient(closest-side,var(--text) 45%,transparent)}
+.pad:active i:hover::before,#hover:checked~.pad i:hover::before{opacity:1;transition:none}
 
-/* The ink is a set of transitions that wait (see the end of this file). The
-   Clear button cancels them. */
+/* A test image covers the drawing. */
+#draw:not(:checked)~.pad{pointer-events:none}
+#draw:not(:checked)~.pad::after{content:"";position:absolute;inset:0;background:var(--text);mask:var(--img) 0/100% 100%}
+#draw:not(:checked)~.pad>*{visibility:hidden}
+
+/* .ink keeps the path of the mouse for the network (see the end of this file).
+   The Clear button cancels all the transitions. */
 .ink{transition-duration:0s}
 form:has([type=reset]:active) .ink{transition-property:none}
+form:has([type=reset]:active) .pad i::before{transition:none}
 
-/* The browser does not calculate styles in a display:none element. So the
-   network does not run while you draw, and drawing is fast. */
-.pad:active~.ink .result,#hover:checked~.pad:hover~.ink .result{display:none}
+/* The browser does not calculate the styles of elements in a display:none element.
+   So the network does not run while you draw. It starts 0.25 seconds after you
+   stop, and a new line in that time stops it again: --draw stays 1 for --wait. */
+.pad:active~.ink,#hover:checked~.pad:hover~.ink{--draw:1;--wait:0s}
+.pad:active~.ink .pause,#hover:checked~.pad:hover~.ink .pause{display:none}
+@container style(--draw:1){.pause{display:none}}
 
 .result{position:absolute;top:0;left:calc(28*var(--cell) + 32px);right:0}
 .digit{height:112px;font-size:112px;line-height:112px;font-weight:700;color:var(--accent);

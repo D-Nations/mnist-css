@@ -46,19 +46,24 @@ of many sums is max-pooling. `sign(highest - score)` finds the highest score.
 `<number>`). So the browser calculates each value one time. Without this, CSS
 copies the text of each expression into the next one.
 
-**The drawing.** `:has(:hover)` finds the cell below the mouse and sets its
-property to 1. A transition with a delay of 11 days stops the change back to 0.
-So the ink stays. The Clear button cancels the transitions.
+**The drawing.** Each cell shows its own soft dot when `:hover` applies, and a transition
+with a delay of 11 days stops the change back. So the ink stays. The Clear button cancels
+the transitions. Only one cell changes for each mouse move, so the ink appears immediately.
 
-**The gray brush.** Each cell takes `max()` of its own ink, 75% of the ink of the
-cells at its sides, and 40% of the ink of the cells at its corners.
+**The path.** The network needs the ink as numbers. 28 `:has(:hover)` rules find the row of
+the mouse, and 28 rules find the column. The property of a cell is row * column, and it
+stays 1 because of the same delay. One rule for each of the 784 cells was much slower.
+
+**The gray brush.** For the network, each cell takes `max()` of its own ink, 75% of the ink
+of the cells at its sides, and 40% of the ink of the cells at its corners.
 
 **The center.** The digits in MNIST are in the center of the image, and this network
 needs that. The page calculates the center of mass of the drawing and rounds the
 distance. Then it moves the drawing by a maximum of 6 cells before the network reads it.
 
-**The pause.** While you draw, the network is in a `display: none` element. The
-browser does not calculate it, and the drawing stays fast.
+**The pause.** While you draw, the network is in a `display: none` element, and the browser
+does not calculate it. It starts 0.25 seconds after you release the mouse button. If you
+start a new line in that time, it waits again.
 
 ## Convert a different model
 

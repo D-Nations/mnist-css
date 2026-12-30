@@ -41,7 +41,7 @@ def draw(page, strokes, press):
             page.mouse.down()
         down = True
     page.mouse.move(5, 5)
-    page.wait_for_timeout(100)
+    page.wait_for_timeout(400)  # the network waits for 0.25 seconds
 
 
 def main():
@@ -70,6 +70,19 @@ def main():
                 page.click("button")
                 page.mouse.move(5, 5)
                 check("  ink after Clear", page.evaluate(READ)[1], 0)
+        page.click("label[for=hover]")
+        box = page.locator(".pad").bounding_box()
+        page.mouse.move(box["x"] + 100, box["y"] + 100)
+        page.mouse.down()
+        page.mouse.move(box["x"] + 100, box["y"] + 200, steps=10)
+        paused = "getComputedStyle(document.querySelector('.pause')).display == 'none'"
+        check("the network stops while the button is down", page.evaluate(paused), True)
+        page.mouse.up()
+        check("it waits after the button is up", page.evaluate(paused), True)
+        page.wait_for_timeout(500)
+        check("then it runs", page.evaluate(paused), False)
+        page.click("button")
+        page.click("label[for=hover]")
         for digit in (2, 5, 8):  # small, in the top left corner: the CSS must center it
             draw(page, [p and (p[0] * 0.7 - 0.5, p[1] * 0.7 - 0.5) for p in STROKES[digit]], False)
             check(f"small {digit} in the corner", page.evaluate(READ)[0], digit)
