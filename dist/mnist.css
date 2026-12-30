@@ -1,3 +1,5 @@
+/* The weights come from mnist-12.onnx in the ONNX Model Zoo (https://github.com/onnx/models),
+   Apache License 2.0: see model/LICENSE. Changes: rounded, and written as CSS. */
 /* Made by tools/onnx2css.py from mnist-12.onnx: do not edit.
    Input: --g0 to --g783, an image of 28 x 28, row by row.
    Output on .mnist and its children: --digit, and the probabilities --y0 to --y9. */

@@ -95,7 +95,9 @@ if __name__ == "__main__":
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)
     x, y = test_set()
-    (dist / "mnist.css").write_text(convert(ROOT / "model/mnist-12.onnx", ".mnist"))
+    notice = ("/* The weights come from mnist-12.onnx in the ONNX Model Zoo (https://github.com/onnx/models),\n"
+              "   Apache License 2.0: see model/LICENSE. Changes: rounded, and written as CSS. */\n")
+    (dist / "mnist.css").write_text(notice + convert(ROOT / "model/mnist-12.onnx", ".mnist"))
     (dist / "demo.css").write_text(demo_css([x[(y == d).argmax()] for d in range(10)]))
     (dist / "index.html").write_text(html())
     for f in sorted(dist.iterdir()):
