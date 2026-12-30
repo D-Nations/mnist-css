@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 
 DIST = pathlib.Path(__file__).resolve().parent.parent / "dist"
 CELL = 24
-# Strokes in cells of the 14x14 grid. None lifts the pen.
+# Strokes in units of 24 pixels, which is two cells of the 28x28 grid. None lifts the pen.
 STROKES = {
     0: [(7, 2), (4, 4), (3.5, 7), (4.5, 10.5), (7, 11.5), (10, 9.5), (10, 5), (7, 2)],
     1: [(7, 2), (7, 12)],
@@ -70,6 +70,11 @@ def main():
                 page.click("button")
                 page.mouse.move(5, 5)
                 check("  ink after Clear", page.evaluate(READ)[1], 0)
+        for digit in (2, 5, 8):  # small, in the top left corner: the CSS must center it
+            draw(page, [p and (p[0] * 0.7 - 0.5, p[1] * 0.7 - 0.5) for p in STROKES[digit]], False)
+            check(f"small {digit} in the corner", page.evaluate(READ)[0], digit)
+            page.click("button")
+            page.mouse.move(5, 5)
         for digit in range(10):
             page.click(f"label[for=s{digit}]")
             check(f"test image of a {digit}", page.evaluate(READ)[0], digit)

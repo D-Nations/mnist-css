@@ -1,62 +1,92 @@
 """Write dist/: the network as CSS, and a demo page that has no JavaScript."""
 import base64, struct, zlib
-from cssnn import Css
-from data import ROOT, load, pool
-from model import DIGITS, load_model
+from data import ROOT, test_set
+from onnx2css import Converter, convert
 
-N = 14 * 14
-
-
-def model_css(name):
-    p, b, scale = load_model(name)
-    css = Css(DIGITS)
-    x = css.inputs("p", N)
-    x, shape = css.conv_relu("a", x, (1, 14, 14), p["conv1"], b["conv1"], pool=2)
-    x, shape = css.conv_relu("b", x, shape, p["conv2"], b["conv2"])
-    s = css.dense("s", x, p["fc"], b["fc"])
-    css.argmax("digit", s)
-    css.softmax("y", [css.declare(f"t{i}", f"calc({scale}*var(--{n}))") for i, n in enumerate(s)])
-    print(f"{name}: {css.terms} multiplications")
-    return (f"/* MNIST classifier in CSS. Made by tools/build.py: do not edit.\n"
-            f"   Input: --p0 to --p{N - 1}, a 14x14 image, row by row, 0 = paper, 1 = ink.\n"
-            f"   Output on .mnist and its children: --digit, and probabilities --y0 to --y9. */\n"
-            + css.properties() + ".mnist{\n" + css.declarations() + "}\n")
+W = 28
+N = W * W
+# The brush: a cell that the mouse touches is 1, and its neighbors get part of the ink.
+SIDE, CORNER = 0.75, 0.4
+SHIFT = 6  # the largest move, in cells, when the page centers the digit
 
 
 def png(img):
     """A small gray PNG with transparency as the ink, as a data URL."""
     rows = b"".join(b"\0" + bytes(v for a in r for v in (0, int(a * 255))) for r in img)
     chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
-    data = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 14, 14, 8, 4, 0, 0, 0))
+    data = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", W, W, 8, 4, 0, 0, 0))
             + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
     return "data:image/png;base64," + base64.b64encode(data).decode()
 
 
+def total(names):
+    return " + ".join(f"var(--{n})" for n in names)
+
+
+def brush(css):
+    """--ink0 ... from the path --p0 ...: the highest of the cell and its neighbors."""
+    for i in range(N):
+        r, c = divmod(i, W)
+        near = lambda *steps: ",".join(f"var(--p{(r + a) * W + c + b})" for a, b in steps
+                                       if 0 <= r + a < W and 0 <= c + b < W)
+        css.declare(f"ink{i}", f"max(var(--p{i}),{SIDE}*max({near((-1, 0), (1, 0), (0, -1), (0, 1))}),"
+                               f"{CORNER}*max({near((-1, -1), (-1, 1), (1, -1), (1, 1))}))", inherits=True)
+
+
+def center(css):
+    """--g0 ... from --ink0 ...: move the center of mass to the center of the grid.
+
+    The MNIST images have this property, and the network needs it. CSS calculates
+    the distance and rounds it. Then exactly one of the switches --down-6 ...
+    --down6 is 1, and the others are 0. The same applies to --right.
+    """
+    css.declare("total", f"calc({total(f'ink{i}' for i in range(N))})", inherits=True)
+    for way, line in (("down", lambda k: range(k * W, k * W + W)), ("right", lambda k: range(k, N, W))):
+        sums = [css.declare(f"{way}-sum{k}", f"calc({total(f'ink{i}' for i in line(k))})") for k in range(W)]
+        mass = " + ".join(f"{k}*var(--{n})" for k, n in enumerate(sums) if k)
+        css.declare(way, f"clamp({-SHIFT},round({W // 2} - ({mass})/max(.001,var(--total))),{SHIFT})")
+        for s in range(-SHIFT, SHIFT + 1):
+            css.declare(f"{way}{s}", f"max(0,1 - max(var(--{way}) - {s},{s} - var(--{way})))".replace("- -", "+ "))
+    for i in range(N):
+        css.declare(f"mid{i}", "calc(" + " + ".join(f"var(--down{s})*var(--ink{i - s * W})"
+                    for s in range(-SHIFT, SHIFT + 1) if 0 <= i - s * W < N) + ")")
+    for i in range(N):
+        css.decls.append(f"--g{i}:calc(" + " + ".join(f"var(--right{s})*var(--mid{i - s})"
+                         for s in range(-SHIFT, SHIFT + 1) if 0 <= i % W - s < W) + ")")
+
+
 def demo_css(samples):
-    out = [(ROOT / "src/demo.css").read_text(), "\n/* From here: made by tools/build.py. */"]
-    # The drawing. A cell under the mouse sets its property to 1 immediately. To go
-    # back to 0, the property must wait for a delay of 11 days. So the ink stays.
+    path, ink, mid = Converter(), Converter(), Converter()
+    for i in range(N):
+        path.register(f"p{i}", inherits=True)
+    brush(ink)
+    center(mid)
+    out = [(ROOT / "src/demo.css").read_text(), "\n/* From here: made by tools/build.py. */",
+           *path.props, *ink.props, *mid.props]
+    # The path of the mouse. A cell under the mouse sets its property --p to 1
+    # immediately. To go back to 0, the property must wait for a delay of 11 days.
     out.append(".ink{transition-property:" + ",".join(f"--p{i}" for i in range(N)) + ";transition-delay:"
                + ",".join(f"var(--d{i},1000000s)" for i in range(N)) + "}")
     for i in range(N):
         out.append(f".pad:is(:active,#hover:checked ~ *):has(>:nth-child({i + 1}):hover)~.ink{{--p{i}:1;--d{i}:0s}}")
-        out.append(f".view>:nth-child({i + 1}){{opacity:var(--p{i})}}")
-    out.append(".mnist{--total:calc(" + " + ".join(f"var(--p{i})" for i in range(N)) + ")}")
+        out.append(f".view>:nth-child({i + 1}){{--gray:var(--ink{i})}}")
+    out.append("/* The brush */\n.sheet{" + ";\n".join(ink.decls) + "}")
+    out.append("/* Move the digit to the center */\n.result{" + ";\n".join(mid.decls) + "}")
     for d, img in enumerate(samples):
-        values = ";".join(f"--p{i}:{v:g}" for i, v in enumerate(img.flatten()))
-        out.append(f"#s{d}:checked~.ink>*{{{values}}}")
+        values = ";".join(f"--ink{i}:{v:.3g}" for i, v in enumerate(img.flatten()))
+        out.append(f"#s{d}:checked~.ink .sheet>*{{{values}}}")
         out.append(f"label[for=s{d}]::before{{--img:url({png(img)})}}")
     for d in range(10):
         out.append(f".bars>:nth-child({d + 1}){{--y:var(--y{d})}}")
     return "\n".join(out) + "\n"
 
 
-def html(name):
+def html():
     t = (ROOT / "src/demo.html").read_text()
     radios = "".join(f'<input type="radio" name="image" id="s{d}">' for d in range(10))
     labels = "".join(f'<label for="s{d}">Test image of a {d}</label>' for d in range(10))
-    for k, v in {"MODEL": name, "RADIOS": radios, "LABELS": labels, "CELLS": "<i></i>" * N,
-                 "PIXELS": "<b></b>" * N, "BARS": "".join(f"<li>{d}</li>" for d in range(10))}.items():
+    for k, v in {"RADIOS": radios, "LABELS": labels, "CELLS": "<i></i>" * N, "PIXELS": "<b></b>" * N,
+                 "BARS": "".join(f"<li>{d}</li>" for d in range(10))}.items():
         t = t.replace("{{" + k + "}}", v)
     return t
 
@@ -64,11 +94,9 @@ def html(name):
 if __name__ == "__main__":
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)
-    x, y = load("t10k")
-    x = pool(x)
+    x, y = test_set()
+    (dist / "mnist.css").write_text(convert(ROOT / "model/mnist-12.onnx", ".mnist"))
     (dist / "demo.css").write_text(demo_css([x[(y == d).argmax()] for d in range(10)]))
-    for name, page in (("mnist", "index.html"), ("mnist-small", "small.html")):
-        (dist / f"{name}.css").write_text(model_css(name))
-        (dist / page).write_text(html(name))
+    (dist / "index.html").write_text(html())
     for f in sorted(dist.iterdir()):
         print(f"{f.name}: {f.stat().st_size / 1000:.0f} kB, {len(zlib.compress(f.read_bytes(), 9)) / 1000:.0f} kB compressed")

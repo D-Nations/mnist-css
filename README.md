@@ -1,37 +1,46 @@
 # MNIST in CSS
 
-A convolutional neural network that reads handwritten digits. CSS does all the
-calculations. The page has HTML and CSS, and no JavaScript.
+A neural network that reads handwritten digits. CSS does all the calculations.
+The page has HTML and CSS, and no JavaScript.
 
 ![The demo page reads a drawn 3](screenshot.png)
 
 To try it, download the repository and open `dist/index.html` in Chrome.
 
+We did not train the network. It is a published model,
+[mnist-12 from the ONNX Model Zoo](https://github.com/onnx/models/tree/main/validated/vision/classification/mnist).
+`tools/onnx2css.py` writes its weights directly into a CSS file.
+
 ## Accuracy
 
-We measured these values in Chrome 159, with all 10,000 images of the MNIST test set:
+| | Test images | Accuracy |
+|---|---|---|
+| Original ONNX model | all 10,000 | 98.90% |
+| Original ONNX model | first 1,000 | 98.40% |
+| CSS in Chrome 159 | first 1,000 | 98.50% |
 
-| Style sheet | Multiplications | Size (compressed) | Gray images | On/off images | Time for each image |
-|---|---|---|---|---|---|
-| `mnist.css` | 74,908 | 1.4 MB (217 kB) | **98.84%** | 97.93% | approximately 50 ms |
-| `mnist-small.css` | 13,901 | 286 kB (43 kB) | 97.34% | 95.73% | approximately 9 ms |
+The CSS and the original model gave the same digit for 999 of the 1,000 images. The
+small difference comes from the rounded weights.
 
-A drawing on the page is an on/off image: each cell is ink or paper. Your own
-digits can give a different accuracy, because they are not MNIST images.
+The CSS has 559,796 multiplications. It is 10.8 MB, or 1.7 MB compressed. One
+calculation takes approximately 0.35 seconds.
 
 ## How it works
 
-**The network.** The input is 14x14 pixels. Then: 12 filters (3x3), ReLU and
-2x2 max-pooling, 32 filters (3x3) and ReLU, and 10 scores.
+**The network.** The input is the original MNIST size, 28x28 pixels in gray. The
+layers are: 8 filters (5x5), ReLU, 2x2 max-pooling, 16 filters (5x5), ReLU, 3x3
+max-pooling, and 10 scores.
 
-**The conditionals.** A linear model gets approximately 92%. The conditionals
-make the difference, and `max()` is the conditional:
+**The weights.** CSS has no matrix multiplication. So the converter writes each
+result as a sum, and each weight is a number in that sum. It keeps three digits of
+the largest weight of each layer.
 
 ```css
---b0: max(0, .299 - .19*var(--a0) - .1*var(--a1) + …);  /* ReLU: if less than 0, then 0 */
---a0: max(0, sum1, sum2, sum3, sum4);                   /* ReLU and max-pooling together */
---digit: calc(1*(1 - sign(var(--digit-max) - var(--s1))) + …);  /* which score is highest? */
+--b0: max(0, -.162 + 1.02*var(--g0) + .55*var(--g1) - .44*var(--g2) + …, …);
 ```
+
+**The conditionals.** `max(0, x)` is ReLU: if x is less than 0, then 0. The `max()`
+of many sums is max-pooling. `sign(highest - score)` finds the highest score.
 
 **The speed.** Each value is a registered property (`@property`, type
 `<number>`). So the browser calculates each value one time. Without this, CSS
@@ -41,40 +50,52 @@ copies the text of each expression into the next one.
 property to 1. A transition with a delay of 11 days stops the change back to 0.
 So the ink stays. The Clear button cancels the transitions.
 
+**The gray brush.** Each cell takes `max()` of its own ink, 75% of the ink of the
+cells at its sides, and 40% of the ink of the cells at its corners.
+
+**The center.** The digits in MNIST are in the center of the image, and this network
+needs that. The page calculates the center of mass of the drawing and rounds the
+distance. Then it moves the drawing by a maximum of 6 cells before the network reads it.
+
 **The pause.** While you draw, the network is in a `display: none` element. The
 browser does not calculate it, and the drawing stays fast.
 
-## Use the network in your page
+## Convert a different model
+
+```sh
+python tools/onnx2css.py model.onnx model.css --selector .model
+```
 
 ```html
-<link rel="stylesheet" href="mnist.css">
-<div style="--p90: 1; --p91: 1; …"><div class="mnist"><b class="answer"></b></div></div>
+<link rel="stylesheet" href="model.css">
+<div style="--g0: 0; --g1: .5; …"><div class="model"><b class="answer"></b></div></div>
 <style>.answer { counter-reset: d var(--digit) } .answer::before { content: counter(d) }</style>
 ```
 
-- Input: `--p0` to `--p195`, the 14x14 pixels, row by row. 0 is paper and 1 is ink.
-- Output: `--digit`, and the probabilities `--y0` to `--y9`.
+- Input: `--g0`, `--g1` … Output: `--digit`, and the probabilities `--y0`, `--y1` …
+- Operators: Conv, MatMul, Gemm, Add (of a constant), Relu, MaxPool, Reshape, Flatten
+  and Softmax (as the last one). Only `mnist-12.onnx` is tested.
+- Chrome needs approximately 0.6 microseconds for each multiplication. Count them before
+  you convert a large model.
 
-## Build it again
+## Build and test
 
 ```sh
 pip install -r requirements.txt && playwright install chromium
-python tools/train.py --epochs 60 --out model/mnist.json                       # train (some minutes)
-python tools/train.py --epochs 60 --c1 4 --c2 12 --out model/mnist-small.json
-python tools/build.py                       # write dist/
-python tools/evaluate.py --browser 10000    # score the CSS in Chrome (some minutes)
-python tests/test_demo.py                   # draw digits with a simulated mouse
+python tools/build.py                     # write dist/
+python tools/evaluate.py --images 500     # compare the CSS in Chrome with the ONNX model
+python tests/test_demo.py                 # draw digits with a simulated mouse
 ```
-
-`tools/cssnn.py` writes the layers (dense, convolution, max-pooling, softmax and
-argmax) and does not depend on MNIST. You can use it for other small models.
 
 ## Limits
 
+- The page stops for approximately half a second after each line that you draw.
+- Chrome uses more memory with each new calculation: approximately 300 MB after the first
+  one and 770 MB after 70. We did not find the cause.
 - We tested only Chrome. Firefox and Safari are not tested.
 - Safari possibly does not update `:hover` while you hold the mouse button. The
   option "Draw without a mouse button" is for this problem.
-- On a touch screen, tap each cell. A drag does not draw.
+- On a touch screen, a tap makes a dot. A drag does not draw.
 - If you move the mouse very quickly, the line can have gaps.
 
 ## Related work

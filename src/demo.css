@@ -1,7 +1,6 @@
 /* The demo page. The network is in mnist.css. */
-@property --total{syntax:"<number>";inherits:true;initial-value:0}
 :root{color-scheme:light dark;--paper:light-dark(#fff,#16181d);--text:light-dark(#1b1d22,#eceef2);
-  --line:light-dark(#d5d8df,#383c46);--accent:light-dark(#2456d6,#7ea2ff);--cell:min(24px,6.4vw)}
+  --line:light-dark(#d5d8df,#383c46);--accent:light-dark(#2456d6,#7ea2ff);--cell:min(12px,3.2vw)}
 body{margin:0 auto;padding:32px 16px;max-width:660px;box-sizing:border-box;background:var(--paper);color:var(--text);font:16px/1.5 system-ui,sans-serif}
 h1{margin:0;font-size:28px;line-height:1.2}
 p{margin:8px 0 24px}
@@ -9,10 +8,10 @@ form{position:relative}
 input{position:absolute;opacity:0;pointer-events:none}
 
 /* .pad has the cells that feel the mouse. .view shows the ink above it. */
-.pad,.view{display:grid;grid-template:repeat(14,var(--cell))/repeat(14,var(--cell));width:max-content;border:1px solid var(--line);border-radius:4px}
+.pad,.view{display:grid;grid-template:repeat(28,var(--cell))/repeat(28,var(--cell));width:max-content;border:1px solid var(--line);border-radius:4px}
 .pad{cursor:crosshair;user-select:none;-webkit-user-select:none;touch-action:none}
-.view{position:absolute;top:0;left:0;pointer-events:none;border-color:transparent}
-.view>*{background:var(--text)}
+.view{filter:blur(calc(.35*var(--cell)));position:absolute;top:0;left:0;pointer-events:none;border-color:transparent}
+.view>*{background:rgb(from var(--text) r g b/var(--gray))}
 #draw:not(:checked)~.pad{pointer-events:none}
 
 /* The ink is a set of transitions that wait (see the end of this file). The
@@ -24,11 +23,11 @@ form:has([type=reset]:active) .ink{transition-property:none}
    network does not run while you draw, and drawing is fast. */
 .pad:active~.ink .result,#hover:checked~.pad:hover~.ink .result{display:none}
 
-.result{position:absolute;top:0;left:calc(14*var(--cell) + 32px);right:0}
+.result{position:absolute;top:0;left:calc(28*var(--cell) + 32px);right:0}
 .digit{height:112px;font-size:112px;line-height:112px;font-weight:700;color:var(--accent);
-  counter-reset:digit var(--digit);opacity:clamp(0,var(--total) - 3,1)}
+  counter-reset:digit var(--digit);opacity:clamp(0,(var(--total) - 12)/6,1)}
 .digit::before{content:counter(digit)}
-.bars{list-style:none;margin:8px 0 0;padding:0;font-size:14px;line-height:21px;opacity:clamp(.25,var(--total) - 3,1)}
+.bars{list-style:none;margin:8px 0 0;padding:0;font-size:14px;line-height:21px;opacity:clamp(.25,(var(--total) - 12)/6,1)}
 .bars>*{position:relative;counter-reset:pc calc(100*var(--y))}
 .bars>*::before{content:"";position:absolute;left:20px;right:48px;top:5px;height:11px;border-radius:2px;background:var(--accent);transform-origin:0;scale:var(--y) 1}
 .bars>*::after{content:counter(pc) "%";position:absolute;right:0;font-variant-numeric:tabular-nums}

@@ -1,59 +1,60 @@
-"""Score the CSS on the MNIST test set.
+"""Compare the CSS in Chrome with the original ONNX model on the MNIST test set.
 
-    python tools/evaluate.py                  # NumPy copy of the network: fast
-    python tools/evaluate.py --browser 10000  # the real CSS in Chrome: some minutes
+    python tools/evaluate.py --images 500    # approximately two minutes
+    python tools/evaluate.py --images 10000
 
-The browser run uses JavaScript only to put images in and to read the results.
+The test uses JavaScript only to put images in and to read the results.
 Set CHROME to the path of a browser if Playwright did not install one.
 """
 import argparse, os, time
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
-from data import ROOT, binary, load, pool
-from model import load_model, predict
+import onnxruntime
+from data import ROOT, test_set
 
 JS = """async images => {
   const net = document.querySelector('.mnist'), out = [];
   for (const im of images) {
-    im.forEach((v, i) => net.parentNode.style.setProperty('--p' + i, v));
-    const t = performance.now();
-    const digit = +getComputedStyle(net).getPropertyValue('--digit');
-    out.push([digit, performance.now() - t]);
+    im.forEach((v, i) => net.parentNode.style.setProperty('--g' + i, v));
+    const t = performance.now(), css = getComputedStyle(net);
+    const digit = +css.getPropertyValue('--digit');
+    const time = performance.now() - t;
+    out.push([digit, time, ...Array.from({length: 10}, (_, i) => +css.getPropertyValue('--s' + i))]);
   }
   return out;
 }"""
 
 
-def browser(name, images):
+def browser(images):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=os.environ.get("CHROME"))
-        page = b.new_page()
-        page.set_content("<div><div class=mnist></div></div>")
-        page.add_style_tag(path=str(ROOT / f"dist/{name}.css"))
         out = []
-        for i in range(0, len(images), 100):
-            out += page.evaluate(JS, images[i:i + 100].reshape(-1, 196).round(2).tolist())
+        for i in range(0, len(images), 50):  # a new page each time, because the memory use grows
+            page = b.new_page()
+            page.set_content("<div><div class=mnist></div></div>")
+            page.add_style_tag(path=str(ROOT / "dist/mnist.css"))
+            out += page.evaluate(JS, images[i:i + 50].reshape(-1, 784).round(4).tolist())
+            page.close()
         b.close()
     return np.array(out)
 
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
-    a.add_argument("--browser", type=int, default=0, metavar="N", help="use the first N test images in Chrome")
-    a.add_argument("--jobs", type=int, default=4)
+    a.add_argument("--images", type=int, default=500)
+    a.add_argument("--jobs", type=int, default=2)
     a = a.parse_args()
-    x, y = load("t10k")
-    gray = pool(x)
-    for name in ("mnist", "mnist-small"):
-        model = load_model(name)
-        for kind, im in (("gray", gray), ("on/off", binary(gray))):
-            ref = predict(model, im).argmax(1)
-            print(f"{name}, {kind}: NumPy {np.mean(ref == y) * 100:.2f}%", flush=True)
-            if n := a.browser:
-                t = time.time()
-                with ThreadPoolExecutor(a.jobs) as ex:
-                    r = np.concatenate(list(ex.map(lambda q: browser(name, q), np.array_split(im[:n], a.jobs))))
-                print(f"  Chrome {np.mean(r[:, 0] == y[:n]) * 100:.2f}% on {n} images, same answer as NumPy on "
-                      f"{np.sum(r[:, 0] == ref[:n])}, median {np.median(r[:, 1]):.0f} ms for each image, "
-                      f"{time.time() - t:.0f} s total", flush=True)
+    x, y = test_set()
+    net = onnxruntime.InferenceSession(ROOT / "model/mnist-12.onnx")
+    ref = np.concatenate([net.run(None, {net.get_inputs()[0].name: im[None, None]})[0] for im in x])
+    print(f"ONNX model: {np.mean(ref.argmax(1) == y) * 100:.2f}% on 10000 images", flush=True)
+    n, t = a.images, time.time()
+    with ThreadPoolExecutor(a.jobs) as ex:
+        r = np.concatenate(list(ex.map(browser, np.array_split(x[:n], a.jobs))))
+    ref = ref[:n]
+    print(f"CSS in Chrome: {np.mean(r[:, 0] == y[:n]) * 100:.2f}% on the first {n} images "
+          f"(ONNX: {np.mean(ref.argmax(1) == y[:n]) * 100:.2f}%)\n"
+          f"  same digit as ONNX: {np.sum(r[:, 0] == ref.argmax(1))} of {n}, "
+          f"largest score difference {np.abs(r[:, 2:] - ref).max():.3f} (scores: {ref.min():.0f} to {ref.max():.0f})\n"
+          f"  median time {np.median(r[:, 1]):.0f} ms for each image, {time.time() - t:.0f} s total")
