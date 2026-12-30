@@ -104,3 +104,9 @@ python tests/test_demo.py                 # draw digits with a simulated mouse
 [css-ml](https://github.com/mickael-btc/css-ml) and
 [a CodePen by Bali Balo](https://codepen.io/bali_balo/pen/gOqEmgG) also run
 digit networks in CSS.
+
+## License
+
+The code has the [MIT license](LICENSE). The model `model/mnist-12.onnx` comes from the
+ONNX Model Zoo and has the [Apache 2.0 license](model/LICENSE). `dist/mnist.css` contains
+the weights of that model, rounded and written as CSS.
