@@ -1,0 +1,478 @@
+/* The demo page. The network is in mnist.css. */
+@property --total{syntax:"<number>";inherits:true;initial-value:0}
+:root{color-scheme:light dark;--paper:light-dark(#fff,#16181d);--text:light-dark(#1b1d22,#eceef2);
+  --line:light-dark(#d5d8df,#383c46);--accent:light-dark(#2456d6,#7ea2ff);--cell:min(24px,6.4vw)}
+body{margin:0 auto;padding:32px 16px;max-width:660px;box-sizing:border-box;background:var(--paper);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+h1{margin:0;font-size:28px;line-height:1.2}
+p{margin:8px 0 24px}
+form{position:relative}
+input{position:absolute;opacity:0;pointer-events:none}
+
+/* .pad has the cells that feel the mouse. .view shows the ink above it. */
+.pad,.view{display:grid;grid-template:repeat(14,var(--cell))/repeat(14,var(--cell));width:max-content;border:1px solid var(--line);border-radius:4px}
+.pad{cursor:crosshair;user-select:none;-webkit-user-select:none;touch-action:none}
+.view{position:absolute;top:0;left:0;pointer-events:none;border-color:transparent}
+.view>*{background:var(--text)}
+#draw:not(:checked)~.pad{pointer-events:none}
+
+/* The ink is a set of transitions that wait (see the end of this file). The
+   Clear button cancels them. */
+.ink{transition-duration:0s}
+form:has([type=reset]:active) .ink{transition-property:none}
+
+/* The browser does not calculate styles in a display:none element. So the
+   network does not run while you draw, and drawing is fast. */
+.pad:active~.ink .result,#hover:checked~.pad:hover~.ink .result{display:none}
+
+.result{position:absolute;top:0;left:calc(14*var(--cell) + 32px);right:0}
+.digit{height:112px;font-size:112px;line-height:112px;font-weight:700;color:var(--accent);
+  counter-reset:digit var(--digit);opacity:clamp(0,var(--total) - 3,1)}
+.digit::before{content:counter(digit)}
+.bars{list-style:none;margin:8px 0 0;padding:0;font-size:14px;line-height:21px;opacity:clamp(.25,var(--total) - 3,1)}
+.bars>*{position:relative;counter-reset:pc calc(100*var(--y))}
+.bars>*::before{content:"";position:absolute;left:20px;right:48px;top:5px;height:11px;border-radius:2px;background:var(--accent);transform-origin:0;scale:var(--y) 1}
+.bars>*::after{content:counter(pc) "%";position:absolute;right:0;font-variant-numeric:tabular-nums}
+
+.tools{display:flex;align-items:center;gap:20px;margin:16px 0 24px}
+button{font:inherit;padding:6px 18px;border:1px solid var(--line);border-radius:4px;background:none;color:inherit;cursor:pointer}
+label{cursor:pointer}
+label[for=hover]::before{content:"";display:inline-block;box-sizing:border-box;width:16px;height:16px;margin-right:8px;vertical-align:-2px;border:1px solid var(--text);border-radius:3px}
+#hover:checked~.tools label::before{background:var(--accent);box-shadow:inset 0 0 0 3px var(--paper)}
+.samples{display:flex;flex-wrap:wrap;gap:6px}
+.samples label{box-sizing:border-box;height:44px;border:1px solid var(--line);border-radius:4px}
+.samples label[for=draw]{padding:9px 8px}
+.samples label:not([for=draw]){width:44px;overflow:hidden;color:transparent;font-size:0}
+.samples label:not([for=draw])::before{content:"";display:block;height:42px;background:var(--text);mask:var(--img) 0/100% 100%;image-rendering:pixelated}
+#draw:checked~.samples [for=draw],#s0:checked~.samples [for=s0],#s1:checked~.samples [for=s1],#s2:checked~.samples [for=s2],#s3:checked~.samples [for=s3],#s4:checked~.samples [for=s4],#s5:checked~.samples [for=s5],#s6:checked~.samples [for=s6],#s7:checked~.samples [for=s7],#s8:checked~.samples [for=s8],#s9:checked~.samples [for=s9]{outline:2px solid var(--accent);outline-offset:1px}
+form:has(input:focus-visible) .samples,#hover:focus-visible~.tools label{outline:2px dashed var(--accent);outline-offset:4px}
+@media (max-width:560px){
+  .result{position:static;margin-top:16px}
+  .ink{min-height:350px}
+}
+
+
+/* From here: made by tools/build.py. */
+.ink{transition-property:--p0,--p1,--p2,--p3,--p4,--p5,--p6,--p7,--p8,--p9,--p10,--p11,--p12,--p13,--p14,--p15,--p16,--p17,--p18,--p19,--p20,--p21,--p22,--p23,--p24,--p25,--p26,--p27,--p28,--p29,--p30,--p31,--p32,--p33,--p34,--p35,--p36,--p37,--p38,--p39,--p40,--p41,--p42,--p43,--p44,--p45,--p46,--p47,--p48,--p49,--p50,--p51,--p52,--p53,--p54,--p55,--p56,--p57,--p58,--p59,--p60,--p61,--p62,--p63,--p64,--p65,--p66,--p67,--p68,--p69,--p70,--p71,--p72,--p73,--p74,--p75,--p76,--p77,--p78,--p79,--p80,--p81,--p82,--p83,--p84,--p85,--p86,--p87,--p88,--p89,--p90,--p91,--p92,--p93,--p94,--p95,--p96,--p97,--p98,--p99,--p100,--p101,--p102,--p103,--p104,--p105,--p106,--p107,--p108,--p109,--p110,--p111,--p112,--p113,--p114,--p115,--p116,--p117,--p118,--p119,--p120,--p121,--p122,--p123,--p124,--p125,--p126,--p127,--p128,--p129,--p130,--p131,--p132,--p133,--p134,--p135,--p136,--p137,--p138,--p139,--p140,--p141,--p142,--p143,--p144,--p145,--p146,--p147,--p148,--p149,--p150,--p151,--p152,--p153,--p154,--p155,--p156,--p157,--p158,--p159,--p160,--p161,--p162,--p163,--p164,--p165,--p166,--p167,--p168,--p169,--p170,--p171,--p172,--p173,--p174,--p175,--p176,--p177,--p178,--p179,--p180,--p181,--p182,--p183,--p184,--p185,--p186,--p187,--p188,--p189,--p190,--p191,--p192,--p193,--p194,--p195;transition-delay:var(--d0,1000000s),var(--d1,1000000s),var(--d2,1000000s),var(--d3,1000000s),var(--d4,1000000s),var(--d5,1000000s),var(--d6,1000000s),var(--d7,1000000s),var(--d8,1000000s),var(--d9,1000000s),var(--d10,1000000s),var(--d11,1000000s),var(--d12,1000000s),var(--d13,1000000s),var(--d14,1000000s),var(--d15,1000000s),var(--d16,1000000s),var(--d17,1000000s),var(--d18,1000000s),var(--d19,1000000s),var(--d20,1000000s),var(--d21,1000000s),var(--d22,1000000s),var(--d23,1000000s),var(--d24,1000000s),var(--d25,1000000s),var(--d26,1000000s),var(--d27,1000000s),var(--d28,1000000s),var(--d29,1000000s),var(--d30,1000000s),var(--d31,1000000s),var(--d32,1000000s),var(--d33,1000000s),var(--d34,1000000s),var(--d35,1000000s),var(--d36,1000000s),var(--d37,1000000s),var(--d38,1000000s),var(--d39,1000000s),var(--d40,1000000s),var(--d41,1000000s),var(--d42,1000000s),var(--d43,1000000s),var(--d44,1000000s),var(--d45,1000000s),var(--d46,1000000s),var(--d47,1000000s),var(--d48,1000000s),var(--d49,1000000s),var(--d50,1000000s),var(--d51,1000000s),var(--d52,1000000s),var(--d53,1000000s),var(--d54,1000000s),var(--d55,1000000s),var(--d56,1000000s),var(--d57,1000000s),var(--d58,1000000s),var(--d59,1000000s),var(--d60,1000000s),var(--d61,1000000s),var(--d62,1000000s),var(--d63,1000000s),var(--d64,1000000s),var(--d65,1000000s),var(--d66,1000000s),var(--d67,1000000s),var(--d68,1000000s),var(--d69,1000000s),var(--d70,1000000s),var(--d71,1000000s),var(--d72,1000000s),var(--d73,1000000s),var(--d74,1000000s),var(--d75,1000000s),var(--d76,1000000s),var(--d77,1000000s),var(--d78,1000000s),var(--d79,1000000s),var(--d80,1000000s),var(--d81,1000000s),var(--d82,1000000s),var(--d83,1000000s),var(--d84,1000000s),var(--d85,1000000s),var(--d86,1000000s),var(--d87,1000000s),var(--d88,1000000s),var(--d89,1000000s),var(--d90,1000000s),var(--d91,1000000s),var(--d92,1000000s),var(--d93,1000000s),var(--d94,1000000s),var(--d95,1000000s),var(--d96,1000000s),var(--d97,1000000s),var(--d98,1000000s),var(--d99,1000000s),var(--d100,1000000s),var(--d101,1000000s),var(--d102,1000000s),var(--d103,1000000s),var(--d104,1000000s),var(--d105,1000000s),var(--d106,1000000s),var(--d107,1000000s),var(--d108,1000000s),var(--d109,1000000s),var(--d110,1000000s),var(--d111,1000000s),var(--d112,1000000s),var(--d113,1000000s),var(--d114,1000000s),var(--d115,1000000s),var(--d116,1000000s),var(--d117,1000000s),var(--d118,1000000s),var(--d119,1000000s),var(--d120,1000000s),var(--d121,1000000s),var(--d122,1000000s),var(--d123,1000000s),var(--d124,1000000s),var(--d125,1000000s),var(--d126,1000000s),var(--d127,1000000s),var(--d128,1000000s),var(--d129,1000000s),var(--d130,1000000s),var(--d131,1000000s),var(--d132,1000000s),var(--d133,1000000s),var(--d134,1000000s),var(--d135,1000000s),var(--d136,1000000s),var(--d137,1000000s),var(--d138,1000000s),var(--d139,1000000s),var(--d140,1000000s),var(--d141,1000000s),var(--d142,1000000s),var(--d143,1000000s),var(--d144,1000000s),var(--d145,1000000s),var(--d146,1000000s),var(--d147,1000000s),var(--d148,1000000s),var(--d149,1000000s),var(--d150,1000000s),var(--d151,1000000s),var(--d152,1000000s),var(--d153,1000000s),var(--d154,1000000s),var(--d155,1000000s),var(--d156,1000000s),var(--d157,1000000s),var(--d158,1000000s),var(--d159,1000000s),var(--d160,1000000s),var(--d161,1000000s),var(--d162,1000000s),var(--d163,1000000s),var(--d164,1000000s),var(--d165,1000000s),var(--d166,1000000s),var(--d167,1000000s),var(--d168,1000000s),var(--d169,1000000s),var(--d170,1000000s),var(--d171,1000000s),var(--d172,1000000s),var(--d173,1000000s),var(--d174,1000000s),var(--d175,1000000s),var(--d176,1000000s),var(--d177,1000000s),var(--d178,1000000s),var(--d179,1000000s),var(--d180,1000000s),var(--d181,1000000s),var(--d182,1000000s),var(--d183,1000000s),var(--d184,1000000s),var(--d185,1000000s),var(--d186,1000000s),var(--d187,1000000s),var(--d188,1000000s),var(--d189,1000000s),var(--d190,1000000s),var(--d191,1000000s),var(--d192,1000000s),var(--d193,1000000s),var(--d194,1000000s),var(--d195,1000000s)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(1):hover)~.ink{--p0:1;--d0:0s}
+.view>:nth-child(1){opacity:var(--p0)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(2):hover)~.ink{--p1:1;--d1:0s}
+.view>:nth-child(2){opacity:var(--p1)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(3):hover)~.ink{--p2:1;--d2:0s}
+.view>:nth-child(3){opacity:var(--p2)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(4):hover)~.ink{--p3:1;--d3:0s}
+.view>:nth-child(4){opacity:var(--p3)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(5):hover)~.ink{--p4:1;--d4:0s}
+.view>:nth-child(5){opacity:var(--p4)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(6):hover)~.ink{--p5:1;--d5:0s}
+.view>:nth-child(6){opacity:var(--p5)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(7):hover)~.ink{--p6:1;--d6:0s}
+.view>:nth-child(7){opacity:var(--p6)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(8):hover)~.ink{--p7:1;--d7:0s}
+.view>:nth-child(8){opacity:var(--p7)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(9):hover)~.ink{--p8:1;--d8:0s}
+.view>:nth-child(9){opacity:var(--p8)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(10):hover)~.ink{--p9:1;--d9:0s}
+.view>:nth-child(10){opacity:var(--p9)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(11):hover)~.ink{--p10:1;--d10:0s}
+.view>:nth-child(11){opacity:var(--p10)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(12):hover)~.ink{--p11:1;--d11:0s}
+.view>:nth-child(12){opacity:var(--p11)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(13):hover)~.ink{--p12:1;--d12:0s}
+.view>:nth-child(13){opacity:var(--p12)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(14):hover)~.ink{--p13:1;--d13:0s}
+.view>:nth-child(14){opacity:var(--p13)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(15):hover)~.ink{--p14:1;--d14:0s}
+.view>:nth-child(15){opacity:var(--p14)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(16):hover)~.ink{--p15:1;--d15:0s}
+.view>:nth-child(16){opacity:var(--p15)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(17):hover)~.ink{--p16:1;--d16:0s}
+.view>:nth-child(17){opacity:var(--p16)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(18):hover)~.ink{--p17:1;--d17:0s}
+.view>:nth-child(18){opacity:var(--p17)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(19):hover)~.ink{--p18:1;--d18:0s}
+.view>:nth-child(19){opacity:var(--p18)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(20):hover)~.ink{--p19:1;--d19:0s}
+.view>:nth-child(20){opacity:var(--p19)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(21):hover)~.ink{--p20:1;--d20:0s}
+.view>:nth-child(21){opacity:var(--p20)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(22):hover)~.ink{--p21:1;--d21:0s}
+.view>:nth-child(22){opacity:var(--p21)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(23):hover)~.ink{--p22:1;--d22:0s}
+.view>:nth-child(23){opacity:var(--p22)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(24):hover)~.ink{--p23:1;--d23:0s}
+.view>:nth-child(24){opacity:var(--p23)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(25):hover)~.ink{--p24:1;--d24:0s}
+.view>:nth-child(25){opacity:var(--p24)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(26):hover)~.ink{--p25:1;--d25:0s}
+.view>:nth-child(26){opacity:var(--p25)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(27):hover)~.ink{--p26:1;--d26:0s}
+.view>:nth-child(27){opacity:var(--p26)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(28):hover)~.ink{--p27:1;--d27:0s}
+.view>:nth-child(28){opacity:var(--p27)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(29):hover)~.ink{--p28:1;--d28:0s}
+.view>:nth-child(29){opacity:var(--p28)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(30):hover)~.ink{--p29:1;--d29:0s}
+.view>:nth-child(30){opacity:var(--p29)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(31):hover)~.ink{--p30:1;--d30:0s}
+.view>:nth-child(31){opacity:var(--p30)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(32):hover)~.ink{--p31:1;--d31:0s}
+.view>:nth-child(32){opacity:var(--p31)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(33):hover)~.ink{--p32:1;--d32:0s}
+.view>:nth-child(33){opacity:var(--p32)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(34):hover)~.ink{--p33:1;--d33:0s}
+.view>:nth-child(34){opacity:var(--p33)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(35):hover)~.ink{--p34:1;--d34:0s}
+.view>:nth-child(35){opacity:var(--p34)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(36):hover)~.ink{--p35:1;--d35:0s}
+.view>:nth-child(36){opacity:var(--p35)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(37):hover)~.ink{--p36:1;--d36:0s}
+.view>:nth-child(37){opacity:var(--p36)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(38):hover)~.ink{--p37:1;--d37:0s}
+.view>:nth-child(38){opacity:var(--p37)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(39):hover)~.ink{--p38:1;--d38:0s}
+.view>:nth-child(39){opacity:var(--p38)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(40):hover)~.ink{--p39:1;--d39:0s}
+.view>:nth-child(40){opacity:var(--p39)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(41):hover)~.ink{--p40:1;--d40:0s}
+.view>:nth-child(41){opacity:var(--p40)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(42):hover)~.ink{--p41:1;--d41:0s}
+.view>:nth-child(42){opacity:var(--p41)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(43):hover)~.ink{--p42:1;--d42:0s}
+.view>:nth-child(43){opacity:var(--p42)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(44):hover)~.ink{--p43:1;--d43:0s}
+.view>:nth-child(44){opacity:var(--p43)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(45):hover)~.ink{--p44:1;--d44:0s}
+.view>:nth-child(45){opacity:var(--p44)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(46):hover)~.ink{--p45:1;--d45:0s}
+.view>:nth-child(46){opacity:var(--p45)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(47):hover)~.ink{--p46:1;--d46:0s}
+.view>:nth-child(47){opacity:var(--p46)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(48):hover)~.ink{--p47:1;--d47:0s}
+.view>:nth-child(48){opacity:var(--p47)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(49):hover)~.ink{--p48:1;--d48:0s}
+.view>:nth-child(49){opacity:var(--p48)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(50):hover)~.ink{--p49:1;--d49:0s}
+.view>:nth-child(50){opacity:var(--p49)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(51):hover)~.ink{--p50:1;--d50:0s}
+.view>:nth-child(51){opacity:var(--p50)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(52):hover)~.ink{--p51:1;--d51:0s}
+.view>:nth-child(52){opacity:var(--p51)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(53):hover)~.ink{--p52:1;--d52:0s}
+.view>:nth-child(53){opacity:var(--p52)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(54):hover)~.ink{--p53:1;--d53:0s}
+.view>:nth-child(54){opacity:var(--p53)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(55):hover)~.ink{--p54:1;--d54:0s}
+.view>:nth-child(55){opacity:var(--p54)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(56):hover)~.ink{--p55:1;--d55:0s}
+.view>:nth-child(56){opacity:var(--p55)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(57):hover)~.ink{--p56:1;--d56:0s}
+.view>:nth-child(57){opacity:var(--p56)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(58):hover)~.ink{--p57:1;--d57:0s}
+.view>:nth-child(58){opacity:var(--p57)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(59):hover)~.ink{--p58:1;--d58:0s}
+.view>:nth-child(59){opacity:var(--p58)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(60):hover)~.ink{--p59:1;--d59:0s}
+.view>:nth-child(60){opacity:var(--p59)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(61):hover)~.ink{--p60:1;--d60:0s}
+.view>:nth-child(61){opacity:var(--p60)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(62):hover)~.ink{--p61:1;--d61:0s}
+.view>:nth-child(62){opacity:var(--p61)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(63):hover)~.ink{--p62:1;--d62:0s}
+.view>:nth-child(63){opacity:var(--p62)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(64):hover)~.ink{--p63:1;--d63:0s}
+.view>:nth-child(64){opacity:var(--p63)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(65):hover)~.ink{--p64:1;--d64:0s}
+.view>:nth-child(65){opacity:var(--p64)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(66):hover)~.ink{--p65:1;--d65:0s}
+.view>:nth-child(66){opacity:var(--p65)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(67):hover)~.ink{--p66:1;--d66:0s}
+.view>:nth-child(67){opacity:var(--p66)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(68):hover)~.ink{--p67:1;--d67:0s}
+.view>:nth-child(68){opacity:var(--p67)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(69):hover)~.ink{--p68:1;--d68:0s}
+.view>:nth-child(69){opacity:var(--p68)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(70):hover)~.ink{--p69:1;--d69:0s}
+.view>:nth-child(70){opacity:var(--p69)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(71):hover)~.ink{--p70:1;--d70:0s}
+.view>:nth-child(71){opacity:var(--p70)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(72):hover)~.ink{--p71:1;--d71:0s}
+.view>:nth-child(72){opacity:var(--p71)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(73):hover)~.ink{--p72:1;--d72:0s}
+.view>:nth-child(73){opacity:var(--p72)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(74):hover)~.ink{--p73:1;--d73:0s}
+.view>:nth-child(74){opacity:var(--p73)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(75):hover)~.ink{--p74:1;--d74:0s}
+.view>:nth-child(75){opacity:var(--p74)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(76):hover)~.ink{--p75:1;--d75:0s}
+.view>:nth-child(76){opacity:var(--p75)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(77):hover)~.ink{--p76:1;--d76:0s}
+.view>:nth-child(77){opacity:var(--p76)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(78):hover)~.ink{--p77:1;--d77:0s}
+.view>:nth-child(78){opacity:var(--p77)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(79):hover)~.ink{--p78:1;--d78:0s}
+.view>:nth-child(79){opacity:var(--p78)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(80):hover)~.ink{--p79:1;--d79:0s}
+.view>:nth-child(80){opacity:var(--p79)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(81):hover)~.ink{--p80:1;--d80:0s}
+.view>:nth-child(81){opacity:var(--p80)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(82):hover)~.ink{--p81:1;--d81:0s}
+.view>:nth-child(82){opacity:var(--p81)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(83):hover)~.ink{--p82:1;--d82:0s}
+.view>:nth-child(83){opacity:var(--p82)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(84):hover)~.ink{--p83:1;--d83:0s}
+.view>:nth-child(84){opacity:var(--p83)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(85):hover)~.ink{--p84:1;--d84:0s}
+.view>:nth-child(85){opacity:var(--p84)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(86):hover)~.ink{--p85:1;--d85:0s}
+.view>:nth-child(86){opacity:var(--p85)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(87):hover)~.ink{--p86:1;--d86:0s}
+.view>:nth-child(87){opacity:var(--p86)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(88):hover)~.ink{--p87:1;--d87:0s}
+.view>:nth-child(88){opacity:var(--p87)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(89):hover)~.ink{--p88:1;--d88:0s}
+.view>:nth-child(89){opacity:var(--p88)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(90):hover)~.ink{--p89:1;--d89:0s}
+.view>:nth-child(90){opacity:var(--p89)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(91):hover)~.ink{--p90:1;--d90:0s}
+.view>:nth-child(91){opacity:var(--p90)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(92):hover)~.ink{--p91:1;--d91:0s}
+.view>:nth-child(92){opacity:var(--p91)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(93):hover)~.ink{--p92:1;--d92:0s}
+.view>:nth-child(93){opacity:var(--p92)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(94):hover)~.ink{--p93:1;--d93:0s}
+.view>:nth-child(94){opacity:var(--p93)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(95):hover)~.ink{--p94:1;--d94:0s}
+.view>:nth-child(95){opacity:var(--p94)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(96):hover)~.ink{--p95:1;--d95:0s}
+.view>:nth-child(96){opacity:var(--p95)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(97):hover)~.ink{--p96:1;--d96:0s}
+.view>:nth-child(97){opacity:var(--p96)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(98):hover)~.ink{--p97:1;--d97:0s}
+.view>:nth-child(98){opacity:var(--p97)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(99):hover)~.ink{--p98:1;--d98:0s}
+.view>:nth-child(99){opacity:var(--p98)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(100):hover)~.ink{--p99:1;--d99:0s}
+.view>:nth-child(100){opacity:var(--p99)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(101):hover)~.ink{--p100:1;--d100:0s}
+.view>:nth-child(101){opacity:var(--p100)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(102):hover)~.ink{--p101:1;--d101:0s}
+.view>:nth-child(102){opacity:var(--p101)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(103):hover)~.ink{--p102:1;--d102:0s}
+.view>:nth-child(103){opacity:var(--p102)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(104):hover)~.ink{--p103:1;--d103:0s}
+.view>:nth-child(104){opacity:var(--p103)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(105):hover)~.ink{--p104:1;--d104:0s}
+.view>:nth-child(105){opacity:var(--p104)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(106):hover)~.ink{--p105:1;--d105:0s}
+.view>:nth-child(106){opacity:var(--p105)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(107):hover)~.ink{--p106:1;--d106:0s}
+.view>:nth-child(107){opacity:var(--p106)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(108):hover)~.ink{--p107:1;--d107:0s}
+.view>:nth-child(108){opacity:var(--p107)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(109):hover)~.ink{--p108:1;--d108:0s}
+.view>:nth-child(109){opacity:var(--p108)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(110):hover)~.ink{--p109:1;--d109:0s}
+.view>:nth-child(110){opacity:var(--p109)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(111):hover)~.ink{--p110:1;--d110:0s}
+.view>:nth-child(111){opacity:var(--p110)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(112):hover)~.ink{--p111:1;--d111:0s}
+.view>:nth-child(112){opacity:var(--p111)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(113):hover)~.ink{--p112:1;--d112:0s}
+.view>:nth-child(113){opacity:var(--p112)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(114):hover)~.ink{--p113:1;--d113:0s}
+.view>:nth-child(114){opacity:var(--p113)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(115):hover)~.ink{--p114:1;--d114:0s}
+.view>:nth-child(115){opacity:var(--p114)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(116):hover)~.ink{--p115:1;--d115:0s}
+.view>:nth-child(116){opacity:var(--p115)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(117):hover)~.ink{--p116:1;--d116:0s}
+.view>:nth-child(117){opacity:var(--p116)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(118):hover)~.ink{--p117:1;--d117:0s}
+.view>:nth-child(118){opacity:var(--p117)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(119):hover)~.ink{--p118:1;--d118:0s}
+.view>:nth-child(119){opacity:var(--p118)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(120):hover)~.ink{--p119:1;--d119:0s}
+.view>:nth-child(120){opacity:var(--p119)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(121):hover)~.ink{--p120:1;--d120:0s}
+.view>:nth-child(121){opacity:var(--p120)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(122):hover)~.ink{--p121:1;--d121:0s}
+.view>:nth-child(122){opacity:var(--p121)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(123):hover)~.ink{--p122:1;--d122:0s}
+.view>:nth-child(123){opacity:var(--p122)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(124):hover)~.ink{--p123:1;--d123:0s}
+.view>:nth-child(124){opacity:var(--p123)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(125):hover)~.ink{--p124:1;--d124:0s}
+.view>:nth-child(125){opacity:var(--p124)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(126):hover)~.ink{--p125:1;--d125:0s}
+.view>:nth-child(126){opacity:var(--p125)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(127):hover)~.ink{--p126:1;--d126:0s}
+.view>:nth-child(127){opacity:var(--p126)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(128):hover)~.ink{--p127:1;--d127:0s}
+.view>:nth-child(128){opacity:var(--p127)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(129):hover)~.ink{--p128:1;--d128:0s}
+.view>:nth-child(129){opacity:var(--p128)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(130):hover)~.ink{--p129:1;--d129:0s}
+.view>:nth-child(130){opacity:var(--p129)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(131):hover)~.ink{--p130:1;--d130:0s}
+.view>:nth-child(131){opacity:var(--p130)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(132):hover)~.ink{--p131:1;--d131:0s}
+.view>:nth-child(132){opacity:var(--p131)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(133):hover)~.ink{--p132:1;--d132:0s}
+.view>:nth-child(133){opacity:var(--p132)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(134):hover)~.ink{--p133:1;--d133:0s}
+.view>:nth-child(134){opacity:var(--p133)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(135):hover)~.ink{--p134:1;--d134:0s}
+.view>:nth-child(135){opacity:var(--p134)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(136):hover)~.ink{--p135:1;--d135:0s}
+.view>:nth-child(136){opacity:var(--p135)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(137):hover)~.ink{--p136:1;--d136:0s}
+.view>:nth-child(137){opacity:var(--p136)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(138):hover)~.ink{--p137:1;--d137:0s}
+.view>:nth-child(138){opacity:var(--p137)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(139):hover)~.ink{--p138:1;--d138:0s}
+.view>:nth-child(139){opacity:var(--p138)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(140):hover)~.ink{--p139:1;--d139:0s}
+.view>:nth-child(140){opacity:var(--p139)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(141):hover)~.ink{--p140:1;--d140:0s}
+.view>:nth-child(141){opacity:var(--p140)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(142):hover)~.ink{--p141:1;--d141:0s}
+.view>:nth-child(142){opacity:var(--p141)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(143):hover)~.ink{--p142:1;--d142:0s}
+.view>:nth-child(143){opacity:var(--p142)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(144):hover)~.ink{--p143:1;--d143:0s}
+.view>:nth-child(144){opacity:var(--p143)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(145):hover)~.ink{--p144:1;--d144:0s}
+.view>:nth-child(145){opacity:var(--p144)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(146):hover)~.ink{--p145:1;--d145:0s}
+.view>:nth-child(146){opacity:var(--p145)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(147):hover)~.ink{--p146:1;--d146:0s}
+.view>:nth-child(147){opacity:var(--p146)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(148):hover)~.ink{--p147:1;--d147:0s}
+.view>:nth-child(148){opacity:var(--p147)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(149):hover)~.ink{--p148:1;--d148:0s}
+.view>:nth-child(149){opacity:var(--p148)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(150):hover)~.ink{--p149:1;--d149:0s}
+.view>:nth-child(150){opacity:var(--p149)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(151):hover)~.ink{--p150:1;--d150:0s}
+.view>:nth-child(151){opacity:var(--p150)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(152):hover)~.ink{--p151:1;--d151:0s}
+.view>:nth-child(152){opacity:var(--p151)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(153):hover)~.ink{--p152:1;--d152:0s}
+.view>:nth-child(153){opacity:var(--p152)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(154):hover)~.ink{--p153:1;--d153:0s}
+.view>:nth-child(154){opacity:var(--p153)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(155):hover)~.ink{--p154:1;--d154:0s}
+.view>:nth-child(155){opacity:var(--p154)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(156):hover)~.ink{--p155:1;--d155:0s}
+.view>:nth-child(156){opacity:var(--p155)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(157):hover)~.ink{--p156:1;--d156:0s}
+.view>:nth-child(157){opacity:var(--p156)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(158):hover)~.ink{--p157:1;--d157:0s}
+.view>:nth-child(158){opacity:var(--p157)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(159):hover)~.ink{--p158:1;--d158:0s}
+.view>:nth-child(159){opacity:var(--p158)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(160):hover)~.ink{--p159:1;--d159:0s}
+.view>:nth-child(160){opacity:var(--p159)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(161):hover)~.ink{--p160:1;--d160:0s}
+.view>:nth-child(161){opacity:var(--p160)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(162):hover)~.ink{--p161:1;--d161:0s}
+.view>:nth-child(162){opacity:var(--p161)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(163):hover)~.ink{--p162:1;--d162:0s}
+.view>:nth-child(163){opacity:var(--p162)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(164):hover)~.ink{--p163:1;--d163:0s}
+.view>:nth-child(164){opacity:var(--p163)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(165):hover)~.ink{--p164:1;--d164:0s}
+.view>:nth-child(165){opacity:var(--p164)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(166):hover)~.ink{--p165:1;--d165:0s}
+.view>:nth-child(166){opacity:var(--p165)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(167):hover)~.ink{--p166:1;--d166:0s}
+.view>:nth-child(167){opacity:var(--p166)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(168):hover)~.ink{--p167:1;--d167:0s}
+.view>:nth-child(168){opacity:var(--p167)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(169):hover)~.ink{--p168:1;--d168:0s}
+.view>:nth-child(169){opacity:var(--p168)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(170):hover)~.ink{--p169:1;--d169:0s}
+.view>:nth-child(170){opacity:var(--p169)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(171):hover)~.ink{--p170:1;--d170:0s}
+.view>:nth-child(171){opacity:var(--p170)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(172):hover)~.ink{--p171:1;--d171:0s}
+.view>:nth-child(172){opacity:var(--p171)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(173):hover)~.ink{--p172:1;--d172:0s}
+.view>:nth-child(173){opacity:var(--p172)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(174):hover)~.ink{--p173:1;--d173:0s}
+.view>:nth-child(174){opacity:var(--p173)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(175):hover)~.ink{--p174:1;--d174:0s}
+.view>:nth-child(175){opacity:var(--p174)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(176):hover)~.ink{--p175:1;--d175:0s}
+.view>:nth-child(176){opacity:var(--p175)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(177):hover)~.ink{--p176:1;--d176:0s}
+.view>:nth-child(177){opacity:var(--p176)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(178):hover)~.ink{--p177:1;--d177:0s}
+.view>:nth-child(178){opacity:var(--p177)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(179):hover)~.ink{--p178:1;--d178:0s}
+.view>:nth-child(179){opacity:var(--p178)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(180):hover)~.ink{--p179:1;--d179:0s}
+.view>:nth-child(180){opacity:var(--p179)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(181):hover)~.ink{--p180:1;--d180:0s}
+.view>:nth-child(181){opacity:var(--p180)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(182):hover)~.ink{--p181:1;--d181:0s}
+.view>:nth-child(182){opacity:var(--p181)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(183):hover)~.ink{--p182:1;--d182:0s}
+.view>:nth-child(183){opacity:var(--p182)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(184):hover)~.ink{--p183:1;--d183:0s}
+.view>:nth-child(184){opacity:var(--p183)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(185):hover)~.ink{--p184:1;--d184:0s}
+.view>:nth-child(185){opacity:var(--p184)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(186):hover)~.ink{--p185:1;--d185:0s}
+.view>:nth-child(186){opacity:var(--p185)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(187):hover)~.ink{--p186:1;--d186:0s}
+.view>:nth-child(187){opacity:var(--p186)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(188):hover)~.ink{--p187:1;--d187:0s}
+.view>:nth-child(188){opacity:var(--p187)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(189):hover)~.ink{--p188:1;--d188:0s}
+.view>:nth-child(189){opacity:var(--p188)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(190):hover)~.ink{--p189:1;--d189:0s}
+.view>:nth-child(190){opacity:var(--p189)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(191):hover)~.ink{--p190:1;--d190:0s}
+.view>:nth-child(191){opacity:var(--p190)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(192):hover)~.ink{--p191:1;--d191:0s}
+.view>:nth-child(192){opacity:var(--p191)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(193):hover)~.ink{--p192:1;--d192:0s}
+.view>:nth-child(193){opacity:var(--p192)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(194):hover)~.ink{--p193:1;--d193:0s}
+.view>:nth-child(194){opacity:var(--p193)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(195):hover)~.ink{--p194:1;--d194:0s}
+.view>:nth-child(195){opacity:var(--p194)}
+.pad:is(:active,#hover:checked ~ *):has(>:nth-child(196):hover)~.ink{--p195:1;--d195:0s}
+.view>:nth-child(196){opacity:var(--p195)}
+.mnist{--total:calc(var(--p0) + var(--p1) + var(--p2) + var(--p3) + var(--p4) + var(--p5) + var(--p6) + var(--p7) + var(--p8) + var(--p9) + var(--p10) + var(--p11) + var(--p12) + var(--p13) + var(--p14) + var(--p15) + var(--p16) + var(--p17) + var(--p18) + var(--p19) + var(--p20) + var(--p21) + var(--p22) + var(--p23) + var(--p24) + var(--p25) + var(--p26) + var(--p27) + var(--p28) + var(--p29) + var(--p30) + var(--p31) + var(--p32) + var(--p33) + var(--p34) + var(--p35) + var(--p36) + var(--p37) + var(--p38) + var(--p39) + var(--p40) + var(--p41) + var(--p42) + var(--p43) + var(--p44) + var(--p45) + var(--p46) + var(--p47) + var(--p48) + var(--p49) + var(--p50) + var(--p51) + var(--p52) + var(--p53) + var(--p54) + var(--p55) + var(--p56) + var(--p57) + var(--p58) + var(--p59) + var(--p60) + var(--p61) + var(--p62) + var(--p63) + var(--p64) + var(--p65) + var(--p66) + var(--p67) + var(--p68) + var(--p69) + var(--p70) + var(--p71) + var(--p72) + var(--p73) + var(--p74) + var(--p75) + var(--p76) + var(--p77) + var(--p78) + var(--p79) + var(--p80) + var(--p81) + var(--p82) + var(--p83) + var(--p84) + var(--p85) + var(--p86) + var(--p87) + var(--p88) + var(--p89) + var(--p90) + var(--p91) + var(--p92) + var(--p93) + var(--p94) + var(--p95) + var(--p96) + var(--p97) + var(--p98) + var(--p99) + var(--p100) + var(--p101) + var(--p102) + var(--p103) + var(--p104) + var(--p105) + var(--p106) + var(--p107) + var(--p108) + var(--p109) + var(--p110) + var(--p111) + var(--p112) + var(--p113) + var(--p114) + var(--p115) + var(--p116) + var(--p117) + var(--p118) + var(--p119) + var(--p120) + var(--p121) + var(--p122) + var(--p123) + var(--p124) + var(--p125) + var(--p126) + var(--p127) + var(--p128) + var(--p129) + var(--p130) + var(--p131) + var(--p132) + var(--p133) + var(--p134) + var(--p135) + var(--p136) + var(--p137) + var(--p138) + var(--p139) + var(--p140) + var(--p141) + var(--p142) + var(--p143) + var(--p144) + var(--p145) + var(--p146) + var(--p147) + var(--p148) + var(--p149) + var(--p150) + var(--p151) + var(--p152) + var(--p153) + var(--p154) + var(--p155) + var(--p156) + var(--p157) + var(--p158) + var(--p159) + var(--p160) + var(--p161) + var(--p162) + var(--p163) + var(--p164) + var(--p165) + var(--p166) + var(--p167) + var(--p168) + var(--p169) + var(--p170) + var(--p171) + var(--p172) + var(--p173) + var(--p174) + var(--p175) + var(--p176) + var(--p177) + var(--p178) + var(--p179) + var(--p180) + var(--p181) + var(--p182) + var(--p183) + var(--p184) + var(--p185) + var(--p186) + var(--p187) + var(--p188) + var(--p189) + var(--p190) + var(--p191) + var(--p192) + var(--p193) + var(--p194) + var(--p195))}
+#s0:checked~.ink>*{--p0:0;--p1:0;--p2:0;--p3:0;--p4:0;--p5:0;--p6:0;--p7:0;--p8:0;--p9:0;--p10:0;--p11:0;--p12:0;--p13:0;--p14:0;--p15:0;--p16:0;--p17:0;--p18:0;--p19:0;--p20:0;--p21:0;--p22:0;--p23:0;--p24:0;--p25:0;--p26:0;--p27:0;--p28:0;--p29:0;--p30:0;--p31:0;--p32:0;--p33:0;--p34:0.44;--p35:0.94;--p36:0.14;--p37:0;--p38:0;--p39:0;--p40:0;--p41:0;--p42:0;--p43:0;--p44:0;--p45:0;--p46:0;--p47:0.31;--p48:0.93;--p49:0.99;--p50:0.38;--p51:0.06;--p52:0;--p53:0;--p54:0;--p55:0;--p56:0;--p57:0;--p58:0;--p59:0;--p60:0.18;--p61:0.99;--p62:0.99;--p63:0.97;--p64:0.96;--p65:0.76;--p66:0;--p67:0;--p68:0;--p69:0;--p70:0;--p71:0;--p72:0;--p73:0.03;--p74:0.75;--p75:0.99;--p76:0.84;--p77:0.23;--p78:0.22;--p79:0.96;--p80:0.45;--p81:0;--p82:0;--p83:0;--p84:0;--p85:0;--p86:0;--p87:0.07;--p88:0.98;--p89:0.66;--p90:0.02;--p91:0;--p92:0;--p93:0.58;--p94:0.99;--p95:0.07;--p96:0;--p97:0;--p98:0;--p99:0;--p100:0;--p101:0.17;--p102:0.99;--p103:0;--p104:0;--p105:0;--p106:0;--p107:0.58;--p108:0.99;--p109:0.2;--p110:0;--p111:0;--p112:0;--p113:0;--p114:0;--p115:0.43;--p116:0.98;--p117:0;--p118:0;--p119:0;--p120:0.47;--p121:0.96;--p122:0.75;--p123:0.03;--p124:0;--p125:0;--p126:0;--p127:0;--p128:0;--p129:0.43;--p130:0.99;--p131:0.14;--p132:0.47;--p133:0.68;--p134:0.96;--p135:0.99;--p136:0.18;--p137:0;--p138:0;--p139:0;--p140:0;--p141:0;--p142:0;--p143:0.14;--p144:0.96;--p145:0.99;--p146:0.98;--p147:0.99;--p148:0.9;--p149:0.43;--p150:0;--p151:0;--p152:0;--p153:0;--p154:0;--p155:0;--p156:0;--p157:0;--p158:0.2;--p159:0.74;--p160:0.91;--p161:0.63;--p162:0.13;--p163:0;--p164:0;--p165:0;--p166:0;--p167:0;--p168:0;--p169:0;--p170:0;--p171:0;--p172:0;--p173:0;--p174:0;--p175:0;--p176:0;--p177:0;--p178:0;--p179:0;--p180:0;--p181:0;--p182:0;--p183:0;--p184:0;--p185:0;--p186:0;--p187:0;--p188:0;--p189:0;--p190:0;--p191:0;--p192:0;--p193:0;--p194:0;--p195:0}
+label[for=s0]::before{--img:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAQAAAC1QeVaAAAAg0lEQVR42mNgoA4oYHjPoIxdyp/hLcMfhgQGfkwpXaDEH4bvDF8YDqJLsTPsB0pdY7BisABKF6FKCjL8ZFjBwApmTwYqE0SW1AYKwABI0hhZMheoEwLKgcbuB1qDIvkH6IlyhrVAqT9Ax6EAZbDgTyB+ClSIAYwZ9jC8YFjAoEiN0AQA/h8kAcdcpIAAAAAASUVORK5CYII=)}
+#s1:checked~.ink>*{--p0:0;--p1:0;--p2:0;--p3:0;--p4:0;--p5:0;--p6:0;--p7:0;--p8:0;--p9:0;--p10:0;--p11:0;--p12:0;--p13:0;--p14:0;--p15:0;--p16:0;--p17:0;--p18:0;--p19:0;--p20:0;--p21:0;--p22:0;--p23:0;--p24:0;--p25:0;--p26:0;--p27:0;--p28:0;--p29:0;--p30:0;--p31:0;--p32:0;--p33:0;--p34:0;--p35:0;--p36:0.62;--p37:0.19;--p38:0;--p39:0;--p40:0;--p41:0;--p42:0;--p43:0;--p44:0;--p45:0;--p46:0;--p47:0;--p48:0;--p49:0.04;--p50:0.75;--p51:0;--p52:0;--p53:0;--p54:0;--p55:0;--p56:0;--p57:0;--p58:0;--p59:0;--p60:0;--p61:0;--p62:0;--p63:0.28;--p64:0.54;--p65:0;--p66:0;--p67:0;--p68:0;--p69:0;--p70:0;--p71:0;--p72:0;--p73:0;--p74:0;--p75:0;--p76:0;--p77:0.62;--p78:0.4;--p79:0;--p80:0;--p81:0;--p82:0;--p83:0;--p84:0;--p85:0;--p86:0;--p87:0;--p88:0;--p89:0;--p90:0.06;--p91:0.82;--p92:0.08;--p93:0;--p94:0;--p95:0;--p96:0;--p97:0;--p98:0;--p99:0;--p100:0;--p101:0;--p102:0;--p103:0;--p104:0.29;--p105:0.74;--p106:0;--p107:0;--p108:0;--p109:0;--p110:0;--p111:0;--p112:0;--p113:0;--p114:0;--p115:0;--p116:0;--p117:0;--p118:0.62;--p119:0.37;--p120:0;--p121:0;--p122:0;--p123:0;--p124:0;--p125:0;--p126:0;--p127:0;--p128:0;--p129:0;--p130:0;--p131:0;--p132:0.87;--p133:0.2;--p134:0;--p135:0;--p136:0;--p137:0;--p138:0;--p139:0;--p140:0;--p141:0;--p142:0;--p143:0;--p144:0;--p145:0.2;--p146:0.95;--p147:0.07;--p148:0;--p149:0;--p150:0;--p151:0;--p152:0;--p153:0;--p154:0;--p155:0;--p156:0;--p157:0;--p158:0;--p159:0.42;--p160:0.55;--p161:0;--p162:0;--p163:0;--p164:0;--p165:0;--p166:0;--p167:0;--p168:0;--p169:0;--p170:0;--p171:0;--p172:0;--p173:0;--p174:0;--p175:0;--p176:0;--p177:0;--p178:0;--p179:0;--p180:0;--p181:0;--p182:0;--p183:0;--p184:0;--p185:0;--p186:0;--p187:0;--p188:0;--p189:0;--p190:0;--p191:0;--p192:0;--p193:0;--p194:0;--p195:0}
+label[for=s1]::before{--img:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAQAAAC1QeVaAAAAQUlEQVR42mNgoB6Yx2CAS4qLYT9ufe4MnfgMTcMlxc9wkUEEl6Qnwx58hsbhlrzLYIxLypjhE4MgLslshh5qhSQARNQJng33s14AAAAASUVORK5CYII=)}
+#s2:checked~.ink>*{--p0:0;--p1:0;--p2:0;--p3:0;--p4:0;--p5:0;--p6:0;--p7:0;--p8:0;--p9:0;--p10:0;--p11:0;--p12:0;--p13:0;--p14:0;--p15:0;--p16:0;--p17:0;--p18:0;--p19:0.24;--p20:0.42;--p21:0.4;--p22:0.09;--p23:0;--p24:0;--p25:0;--p26:0;--p27:0;--p28:0;--p29:0;--p30:0;--p31:0;--p32:0.58;--p33:0.99;--p34:0.84;--p35:0.92;--p36:0.61;--p37:0;--p38:0;--p39:0;--p40:0;--p41:0;--p42:0;--p43:0;--p44:0;--p45:0.13;--p46:0.95;--p47:0.26;--p48:0.01;--p49:0.57;--p50:0.7;--p51:0;--p52:0;--p53:0;--p54:0;--p55:0;--p56:0;--p57:0;--p58:0;--p59:0;--p60:0.05;--p61:0;--p62:0.11;--p63:0.94;--p64:0.52;--p65:0;--p66:0;--p67:0;--p68:0;--p69:0;--p70:0;--p71:0;--p72:0;--p73:0;--p74:0;--p75:0;--p76:0.69;--p77:0.86;--p78:0.06;--p79:0;--p80:0;--p81:0;--p82:0;--p83:0;--p84:0;--p85:0;--p86:0;--p87:0;--p88:0;--p89:0.43;--p90:0.97;--p91:0.2;--p92:0;--p93:0;--p94:0;--p95:0;--p96:0;--p97:0;--p98:0;--p99:0;--p100:0;--p101:0;--p102:0.08;--p103:0.93;--p104:0.58;--p105:0;--p106:0;--p107:0;--p108:0;--p109:0;--p110:0;--p111:0;--p112:0;--p113:0;--p114:0;--p115:0;--p116:0.59;--p117:0.91;--p118:0.15;--p119:0;--p120:0;--p121:0;--p122:0;--p123:0;--p124:0;--p125:0;--p126:0;--p127:0;--p128:0;--p129:0;--p130:0.98;--p131:0.56;--p132:0.04;--p133:0.04;--p134:0;--p135:0.02;--p136:0.06;--p137:0.29;--p138:0.29;--p139:0.01;--p140:0;--p141:0;--p142:0;--p143:0;--p144:0.91;--p145:0.99;--p146:0.99;--p147:0.99;--p148:0.8;--p149:0.91;--p150:0.98;--p151:0.9;--p152:0.73;--p153:0.18;--p154:0;--p155:0;--p156:0;--p157:0;--p158:0.12;--p159:0.24;--p160:0.28;--p161:0.5;--p162:0.4;--p163:0.24;--p164:0.04;--p165:0;--p166:0;--p167:0;--p168:0;--p169:0;--p170:0;--p171:0;--p172:0;--p173:0;--p174:0;--p175:0;--p176:0;--p177:0;--p178:0;--p179:0;--p180:0;--p181:0;--p182:0;--p183:0;--p184:0;--p185:0;--p186:0;--p187:0;--p188:0;--p189:0;--p190:0;--p191:0;--p192:0;--p193:0;--p194:0;--p195:0}
+label[for=s2]::before{--img:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAQAAAC1QeVaAAAAhUlEQVR42mNgIBLYMmQzpDGIYZOazPCH4RrDK4bZmFKKDJ8YnBiYGCYybMKmkweIZRjeM7TgsnU9w20GfuxSuQzfGYyxS4kwvAU6CgeYxvCCQQ2X5E+GPgYuIGRgYAXa6wmETAjJF0B/guAZIOsnw1OGXQy6CEk5YAi5M9QDw8gWrJ8iAAB/3xwSG4tOOgAAAABJRU5ErkJggg==)}
+#s3:checked~.ink>*{--p0:0;--p1:0;--p2:0;--p3:0;--p4:0;--p5:0;--p6:0;--p7:0;--p8:0;--p9:0;--p10:0;--p11:0;--p12:0;--p13:0;--p14:0;--p15:0;--p16:0;--p17:0;--p18:0;--p19:0;--p20:0;--p21:0;--p22:0;--p23:0;--p24:0;--p25:0;--p26:0;--p27:0;--p28:0;--p29:0;--p30:0.01;--p31:0.43;--p32:0.78;--p33:0.45;--p34:0.02;--p35:0;--p36:0;--p37:0;--p38:0;--p39:0;--p40:0;--p41:0;--p42:0;--p43:0;--p44:0.23;--p45:0.99;--p46:0.74;--p47:0.83;--p48:0.78;--p49:0.14;--p50:0;--p51:0;--p52:0;--p53:0;--p54:0;--p55:0;--p56:0;--p57:0;--p58:0.43;--p59:0.7;--p60:0;--p61:0.06;--p62:0.72;--p63:0.9;--p64:0.17;--p65:0;--p66:0;--p67:0;--p68:0;--p69:0;--p70:0;--p71:0;--p72:0.33;--p73:0.56;--p74:0.1;--p75:0.27;--p76:0.22;--p77:0.87;--p78:0.7;--p79:0;--p80:0;--p81:0;--p82:0;--p83:0;--p84:0;--p85:0;--p86:0.11;--p87:0.43;--p88:0.55;--p89:0.99;--p90:0.99;--p91:0.99;--p92:0.96;--p93:0.58;--p94:0.1;--p95:0;--p96:0;--p97:0;--p98:0;--p99:0;--p100:0;--p101:0;--p102:0.07;--p103:0.34;--p104:0.53;--p105:0.57;--p106:0.53;--p107:0.88;--p108:0.95;--p109:0.27;--p110:0;--p111:0;--p112:0;--p113:0;--p114:0;--p115:0;--p116:0.31;--p117:0.38;--p118:0;--p119:0;--p120:0;--p121:0.06;--p122:0.68;--p123:0.91;--p124:0.07;--p125:0;--p126:0;--p127:0;--p128:0;--p129:0;--p130:0.44;--p131:0.99;--p132:0.11;--p133:0;--p134:0;--p135:0;--p136:0.15;--p137:0.99;--p138:0.33;--p139:0;--p140:0;--p141:0;--p142:0;--p143:0;--p144:0.01;--p145:0.66;--p146:0.86;--p147:0.53;--p148:0.49;--p149:0.6;--p150:0.94;--p151:0.94;--p152:0.16;--p153:0;--p154:0;--p155:0;--p156:0;--p157:0;--p158:0;--p159:0;--p160:0.27;--p161:0.53;--p162:0.7;--p163:0.71;--p164:0.48;--p165:0.14;--p166:0;--p167:0;--p168:0;--p169:0;--p170:0;--p171:0;--p172:0;--p173:0;--p174:0;--p175:0;--p176:0;--p177:0;--p178:0;--p179:0;--p180:0;--p181:0;--p182:0;--p183:0;--p184:0;--p185:0;--p186:0;--p187:0;--p188:0;--p189:0;--p190:0;--p191:0;--p192:0;--p193:0;--p194:0;--p195:0}
+label[for=s3]::before{--img:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAQAAAC1QeVaAAAAlElEQVR42mNgoAwwMeQyHGMoYmDFJmnF8IdhD8NloAJlTMlchk1Akp9hO8NTBm10yRCGPgZJBhcGC4a7YGUoQAaotwdoNAh+YZgMVIgGBBnCGNoZJgLxA4ZPQFNQgD9DApTFz7CW4QVQMRIoABopA2WrAdkhqH5dwXAbaGgNw0yG90CogW6vC1ByE8NWhips/iUFAAAyXSJzF9HePAAAAABJRU5ErkJggg==)}
+#s4:checked~.ink>*{--p0:0;--p1:0;--p2:0;--p3:0;--p4:0;--p5:0;--p6:0;--p7:0;--p8:0;--p9:0;--p10:0;--p11:0;--p12:0;--p13:0;--p14:0;--p15:0;--p16:0;--p17:0;--p18:0;--p19:0;--p20:0;--p21:0;--p22:0;--p23:0;--p24:0;--p25:0;--p26:0;--p27:0;--p28:0;--p29:0;--p30:0;--p31:0;--p32:0;--p33:0.27;--p34:0;--p35:0;--p36:0;--p37:0.07;--p38:0.03;--p39:0;--p40:0;--p41:0;--p42:0;--p43:0;--p44:0;--p45:0;--p46:0;--p47:0.76;--p48:0;--p49:0;--p50:0;--p51:0.24;--p52:0.38;--p53:0;--p54:0;--p55:0;--p56:0;--p57:0;--p58:0;--p59:0;--p60:0.34;--p61:0.6;--p62:0;--p63:0;--p64:0;--p65:0.3;--p66:0.54;--p67:0;--p68:0;--p69:0;--p70:0;--p71:0;--p72:0;--p73:0.08;--p74:0.85;--p75:0.05;--p76:0;--p77:0;--p78:0;--p79:0.65;--p80:0.46;--p81:0;--p82:0;--p83:0;--p84:0;--p85:0;--p86:0;--p87:0.4;--p88:0.6;--p89:0;--p90:0;--p91:0;--p92:0.16;--p93:0.93;--p94:0.06;--p95:0;--p96:0;--p97:0;--p98:0;--p99:0;--p100:0;--p101:0.48;--p102:0.38;--p103:0;--p104:0;--p105:0;--p106:0.44;--p107:0.76;--p108:0;--p109:0;--p110:0;--p111:0;--p112:0;--p113:0;--p114:0;--p115:0.21;--p116:0.85;--p117:0.66;--p118:0.66;--p119:0.74;--p120:0.93;--p121:0.61;--p122:0;--p123:0;--p124:0;--p125:0;--p126:0;--p127:0;--p128:0;--p129:0;--p130:0.05;--p131:0.16;--p132:0.16;--p133:0;--p134:0.78;--p135:0.54;--p136:0;--p137:0;--p138:0;--p139:0;--p140:0;--p141:0;--p142:0;--p143:0;--p144:0;--p145:0;--p146:0;--p147:0;--p148:0.75;--p149:0.5;--p150:0;--p151:0;--p152:0;--p153:0;--p154:0;--p155:0;--p156:0;--p157:0;--p158:0;--p159:0;--p160:0;--p161:0;--p162:0.84;--p163:0.35;--p164:0;--p165:0;--p166:0;--p167:0;--p168:0;--p169:0;--p170:0;--p171:0;--p172:0;--p173:0;--p174:0;--p175:0;--p176:0.24;--p177:0;--p178:0;--p179:0;--p180:0;--p181:0;--p182:0;--p183:0;--p184:0;--p185:0;--p186:0;--p187:0;--p188:0;--p189:0;--p190:0;--p191:0;--p192:0;--p193:0;--p194:0;--p195:0}
+label[for=s4]::before{--img:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAQAAAC1QeVaAAAAaElEQVR42mNgoAZwgdKCDOyYkgehtC1DArpUGMNMKMuHoRNVSoThBgMPlL2UoRRVMg2uT4PhLQM/qmQV3J4CuN1wYAo0dgUQ7gHqm43pVh6ggRpA+hi6c5DBfoZ63JLXGCJxS9oSGZ4A0cYStSq+poQAAAAASUVORK5CYII=)}
+#s5:checked~.ink>*{--p0:0;--p1:0;--p2:0;--p3:0;--p4:0;--p5:0;--p6:0;--p7:0;--p8:0;--p9:0;--p10:0;--p11:0;--p12:0;--p13:0;--p14:0;--p15:0;--p16:0;--p17:0;--p18:0;--p19:0;--p20:0;--p21:0;--p22:0;--p23:0;--p24:0;--p25:0;--p26:0;--p27:0;--p28:0;--p29:0;--p30:0;--p31:0;--p32:0;--p33:0;--p34:0;--p35:0.07;--p36:0.38;--p37:0.59;--p38:0.52;--p39:0.7;--p40:0.29;--p41:0;--p42:0;--p43:0;--p44:0;--p45:0;--p46:0;--p47:0;--p48:0.48;--p49:0.98;--p50:0.99;--p51:0.99;--p52:0.87;--p53:0.83;--p54:0.41;--p55:0;--p56:0;--p57:0;--p58:0;--p59:0.01;--p60:0.6;--p61:0.15;--p62:0.32;--p63:0.49;--p64:0.29;--p65:0.09;--p66:0.01;--p67:0;--p68:0;--p69:0;--p70:0;--p71:0;--p72:0.01;--p73:0.56;--p74:0.62;--p75:0.01;--p76:0;--p77:0;--p78:0;--p79:0;--p80:0;--p81:0;--p82:0;--p83:0;--p84:0;--p85:0;--p86:0.24;--p87:0.89;--p88:0.03;--p89:0;--p90:0;--p91:0;--p92:0;--p93:0;--p94:0;--p95:0;--p96:0;--p97:0;--p98:0;--p99:0;--p100:0.48;--p101:0.99;--p102:0.67;--p103:0.23;--p104:0.2;--p105:0.08;--p106:0.11;--p107:0;--p108:0;--p109:0;--p110:0;--p111:0;--p112:0;--p113:0;--p114:0.14;--p115:0.76;--p116:0.96;--p117:0.99;--p118:0.99;--p119:0.99;--p120:0.97;--p121:0.53;--p122:0;--p123:0;--p124:0;--p125:0;--p126:0;--p127:0;--p128:0;--p129:0;--p130:0.07;--p131:0.38;--p132:0.99;--p133:0.7;--p134:0.9;--p135:0.84;--p136:0;--p137:0;--p138:0;--p139:0;--p140:0;--p141:0;--p142:0;--p143:0;--p144:0;--p145:0.06;--p146:0.91;--p147:0.93;--p148:0.99;--p149:0.58;--p150:0;--p151:0;--p152:0;--p153:0;--p154:0;--p155:0;--p156:0;--p157:0;--p158:0;--p159:0;--p160:0.2;--p161:0.71;--p162:0.36;--p163:0;--p164:0;--p165:0;--p166:0;--p167:0;--p168:0;--p169:0;--p170:0;--p171:0;--p172:0;--p173:0;--p174:0;--p175:0;--p176:0;--p177:0;--p178:0;--p179:0;--p180:0;--p181:0;--p182:0;--p183:0;--p184:0;--p185:0;--p186:0;--p187:0;--p188:0;--p189:0;--p190:0;--p191:0;--p192:0;--p193:0;--p194:0;--p195:0}
+label[for=s5]::before{--img:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAQAAAC1QeVaAAAAf0lEQVR42mNgoBYQZEhgmMbQwrCJwRNdqorhJ8MfILzLcJkhAyHMxDCTQY0hkKEGqEMMyGNAlupjmIcqhAC2DI8Y2HE5owpozyoGKwZjBhEGGXRJZYaDDF/ATvnD8J2hHbsn/gC98JThGjbD+RleMLwFKpiM3W5jhq0M0dQISwCP8B3mQ2tohgAAAABJRU5ErkJggg==)}
+#s6:checked~.ink>*{--p0:0;--p1:0;--p2:0;--p3:0;--p4:0;--p5:0;--p6:0;--p7:0;--p8:0;--p9:0;--p10:0;--p11:0;--p12:0;--p13:0;--p14:0;--p15:0;--p16:0;--p17:0;--p18:0;--p19:0.21;--p20:0.42;--p21:0;--p22:0;--p23:0;--p24:0;--p25:0;--p26:0;--p27:0;--p28:0;--p29:0;--p30:0;--p31:0;--p32:0.12;--p33:0.82;--p34:0.42;--p35:0;--p36:0;--p37:0;--p38:0;--p39:0;--p40:0;--p41:0;--p42:0;--p43:0;--p44:0;--p45:0;--p46:0.29;--p47:0.65;--p48:0;--p49:0;--p50:0;--p51:0;--p52:0;--p53:0;--p54:0;--p55:0;--p56:0;--p57:0;--p58:0;--p59:0;--p60:0.67;--p61:0.38;--p62:0;--p63:0;--p64:0;--p65:0.14;--p66:0.12;--p67:0;--p68:0;--p69:0;--p70:0;--p71:0;--p72:0;--p73:0.01;--p74:0.91;--p75:0.09;--p76:0;--p77:0.28;--p78:0.87;--p79:0.89;--p80:0.95;--p81:0.38;--p82:0;--p83:0;--p84:0;--p85:0;--p86:0;--p87:0.26;--p88:0.75;--p89:0;--p90:0.55;--p91:0.92;--p92:0.4;--p93:0.03;--p94:0.31;--p95:0.6;--p96:0;--p97:0;--p98:0;--p99:0;--p100:0;--p101:0.38;--p102:0.72;--p103:0.18;--p104:0.89;--p105:0.15;--p106:0;--p107:0;--p108:0.29;--p109:0.4;--p110:0;--p111:0;--p112:0;--p113:0;--p114:0;--p115:0.39;--p116:0.72;--p117:0.19;--p118:0.9;--p119:0.14;--p120:0;--p121:0;--p122:0.71;--p123:0.22;--p124:0;--p125:0;--p126:0;--p127:0;--p128:0;--p129:0.42;--p130:0.78;--p131:0.01;--p132:0.22;--p133:0.55;--p134:0.19;--p135:0.76;--p136:0.49;--p137:0;--p138:0;--p139:0;--p140:0;--p141:0;--p142:0;--p143:0.03;--p144:0.69;--p145:0.77;--p146:0.61;--p147:0.82;--p148:0.9;--p149:0.31;--p150:0;--p151:0;--p152:0;--p153:0;--p154:0;--p155:0;--p156:0;--p157:0;--p158:0.02;--p159:0.24;--p160:0.37;--p161:0.27;--p162:0.04;--p163:0;--p164:0;--p165:0;--p166:0;--p167:0;--p168:0;--p169:0;--p170:0;--p171:0;--p172:0;--p173:0;--p174:0;--p175:0;--p176:0;--p177:0;--p178:0;--p179:0;--p180:0;--p181:0;--p182:0;--p183:0;--p184:0;--p185:0;--p186:0;--p187:0;--p188:0;--p189:0;--p190:0;--p191:0;--p192:0;--p193:0;--p194:0;--p195:0}
+label[for=s6]::before{--img:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAQAAAC1QeVaAAAAj0lEQVR42mNgIBKYMmTjkpJjuIhb0pNhKW5DVzEkQFnKQFNQABPDCwYxIO3OcJfhEcMnuEIwcGLYDyR7GF4xpDGwM/gzzESWTGDYzqAL1KMGtT8NWTIZKGnA8BRoHwhsZbBAlsxmOAa01wJosAHDQYYaVAexM6xnOMIwG+jXp0AbMQArgy1DHIMLAxcDFQAAVnEa/tA/BlMAAAAASUVORK5CYII=)}
+#s7:checked~.ink>*{--p0:0;--p1:0;--p2:0;--p3:0;--p4:0;--p5:0;--p6:0;--p7:0;--p8:0;--p9:0;--p10:0;--p11:0;--p12:0;--p13:0;--p14:0;--p15:0;--p16:0;--p17:0;--p18:0;--p19:0;--p20:0;--p21:0;--p22:0;--p23:0;--p24:0;--p25:0;--p26:0;--p27:0;--p28:0;--p29:0;--p30:0;--p31:0;--p32:0;--p33:0;--p34:0;--p35:0;--p36:0;--p37:0;--p38:0;--p39:0;--p40:0;--p41:0;--p42:0;--p43:0;--p44:0;--p45:0.26;--p46:0.3;--p47:0.09;--p48:0;--p49:0;--p50:0;--p51:0;--p52:0;--p53:0;--p54:0;--p55:0;--p56:0;--p57:0;--p58:0;--p59:0.64;--p60:0.68;--p61:0.87;--p62:0.86;--p63:0.89;--p64:0.88;--p65:0.86;--p66:0.6;--p67:0;--p68:0;--p69:0;--p70:0;--p71:0;--p72:0;--p73:0;--p74:0;--p75:0.02;--p76:0.08;--p77:0.13;--p78:0.12;--p79:0.58;--p80:0.58;--p81:0;--p82:0;--p83:0;--p84:0;--p85:0;--p86:0;--p87:0;--p88:0;--p89:0;--p90:0;--p91:0;--p92:0.15;--p93:0.96;--p94:0.12;--p95:0;--p96:0;--p97:0;--p98:0;--p99:0;--p100:0;--p101:0;--p102:0;--p103:0;--p104:0;--p105:0;--p106:0.68;--p107:0.5;--p108:0;--p109:0;--p110:0;--p111:0;--p112:0;--p113:0;--p114:0;--p115:0;--p116:0;--p117:0;--p118:0;--p119:0.13;--p120:0.87;--p121:0.06;--p122:0;--p123:0;--p124:0;--p125:0;--p126:0;--p127:0;--p128:0;--p129:0;--p130:0;--p131:0;--p132:0.02;--p133:0.79;--p134:0.45;--p135:0;--p136:0;--p137:0;--p138:0;--p139:0;--p140:0;--p141:0;--p142:0;--p143:0;--p144:0;--p145:0;--p146:0.49;--p147:0.79;--p148:0.03;--p149:0;--p150:0;--p151:0;--p152:0;--p153:0;--p154:0;--p155:0;--p156:0;--p157:0;--p158:0;--p159:0.16;--p160:0.97;--p161:0.16;--p162:0;--p163:0;--p164:0;--p165:0;--p166:0;--p167:0;--p168:0;--p169:0;--p170:0;--p171:0;--p172:0;--p173:0.66;--p174:0.96;--p175:0.09;--p176:0;--p177:0;--p178:0;--p179:0;--p180:0;--p181:0;--p182:0;--p183:0;--p184:0;--p185:0;--p186:0;--p187:0.37;--p188:0.22;--p189:0;--p190:0;--p191:0;--p192:0;--p193:0;--p194:0;--p195:0}
+label[for=s7]::before{--img:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAQAAAC1QeVaAAAAYUlEQVR42mNgoClwYvBhEMMluZhhLcNdhtsMjxgeAMmZmApYGUQYFBnkGCYDIQ6gxvAFqAAHWMtQj0tKEWgzP3YpVoaTDEW49NUAJdmxS2kwfAdiHGAF0J04AyKOwQJVAAA4NhHtjVniTAAAAABJRU5ErkJggg==)}
+#s8:checked~.ink>*{--p0:0;--p1:0;--p2:0;--p3:0;--p4:0;--p5:0;--p6:0;--p7:0;--p8:0;--p9:0;--p10:0;--p11:0;--p12:0;--p13:0;--p14:0;--p15:0;--p16:0;--p17:0;--p18:0;--p19:0;--p20:0;--p21:0;--p22:0;--p23:0;--p24:0;--p25:0;--p26:0;--p27:0;--p28:0;--p29:0;--p30:0;--p31:0;--p32:0;--p33:0;--p34:0.04;--p35:0.09;--p36:0;--p37:0;--p38:0;--p39:0;--p40:0;--p41:0;--p42:0;--p43:0;--p44:0;--p45:0;--p46:0;--p47:0.2;--p48:0.85;--p49:0.99;--p50:0.9;--p51:0.9;--p52:0.71;--p53:0.25;--p54:0;--p55:0;--p56:0;--p57:0;--p58:0;--p59:0;--p60:0.19;--p61:0.94;--p62:0.66;--p63:0.25;--p64:0.15;--p65:0.15;--p66:0.52;--p67:0.86;--p68:0;--p69:0;--p70:0;--p71:0;--p72:0;--p73:0;--p74:0.24;--p75:0.99;--p76:0.12;--p77:0;--p78:0;--p79:0.03;--p80:0.78;--p81:0.86;--p82:0;--p83:0;--p84:0;--p85:0;--p86:0;--p87:0;--p88:0;--p89:0.61;--p90:0.72;--p91:0.04;--p92:0.34;--p93:0.9;--p94:0.85;--p95:0.21;--p96:0;--p97:0;--p98:0;--p99:0;--p100:0;--p101:0;--p102:0;--p103:0.12;--p104:0.93;--p105:0.94;--p106:0.8;--p107:0.37;--p108:0.02;--p109:0;--p110:0;--p111:0;--p112:0;--p113:0;--p114:0.03;--p115:0.35;--p116:0.73;--p117:0.93;--p118:0.67;--p119:0.95;--p120:0.38;--p121:0;--p122:0;--p123:0;--p124:0;--p125:0;--p126:0;--p127:0;--p128:0.76;--p129:0.99;--p130:0.7;--p131:0.34;--p132:0.54;--p133:0.98;--p134:0.54;--p135:0;--p136:0;--p137:0;--p138:0;--p139:0;--p140:0;--p141:0;--p142:0.13;--p143:0.62;--p144:0.84;--p145:0.9;--p146:0.9;--p147:0.61;--p148:0.03;--p149:0;--p150:0;--p151:0;--p152:0;--p153:0;--p154:0;--p155:0;--p156:0;--p157:0;--p158:0;--p159:0;--p160:0;--p161:0;--p162:0;--p163:0;--p164:0;--p165:0;--p166:0;--p167:0;--p168:0;--p169:0;--p170:0;--p171:0;--p172:0;--p173:0;--p174:0;--p175:0;--p176:0;--p177:0;--p178:0;--p179:0;--p180:0;--p181:0;--p182:0;--p183:0;--p184:0;--p185:0;--p186:0;--p187:0;--p188:0;--p189:0;--p190:0;--p191:0;--p192:0;--p193:0;--p194:0;--p195:0}
+label[for=s8]::before{--img:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAQAAAC1QeVaAAAAfElEQVR42mNgoA7gYhDDJWXMcIPhD8NTINzKYI8qZcDwnmEFUFANCFsYbqNK2gJ1yYFZ7AzH0CUZGGYzbAfaGgY09gaDKbqkHMNboNFnGOIYWJGF2RkiGXYBpVYxfGJIQNdzEGjfJqCBnQw/gRgNKDLMY7gG9sRsoCm0BgCRER83Ie/ccwAAAABJRU5ErkJggg==)}
+#s9:checked~.ink>*{--p0:0;--p1:0;--p2:0;--p3:0;--p4:0;--p5:0;--p6:0;--p7:0;--p8:0;--p9:0;--p10:0;--p11:0;--p12:0;--p13:0;--p14:0;--p15:0;--p16:0;--p17:0;--p18:0;--p19:0;--p20:0;--p21:0;--p22:0;--p23:0;--p24:0;--p25:0;--p26:0;--p27:0;--p28:0;--p29:0;--p30:0;--p31:0;--p32:0;--p33:0;--p34:0;--p35:0;--p36:0;--p37:0;--p38:0;--p39:0;--p40:0;--p41:0;--p42:0;--p43:0;--p44:0;--p45:0;--p46:0;--p47:0.32;--p48:0.83;--p49:0.02;--p50:0;--p51:0;--p52:0;--p53:0;--p54:0;--p55:0;--p56:0;--p57:0;--p58:0;--p59:0;--p60:0.17;--p61:0.98;--p62:0.99;--p63:0.66;--p64:0.12;--p65:0;--p66:0;--p67:0;--p68:0;--p69:0;--p70:0;--p71:0;--p72:0;--p73:0;--p74:0.59;--p75:0.64;--p76:0.53;--p77:0.96;--p78:0.7;--p79:0.02;--p80:0;--p81:0;--p82:0;--p83:0;--p84:0;--p85:0;--p86:0;--p87:0;--p88:0.75;--p89:0.23;--p90:0;--p91:0.9;--p92:0.82;--p93:0.01;--p94:0;--p95:0;--p96:0;--p97:0;--p98:0;--p99:0;--p100:0;--p101:0;--p102:0.58;--p103:0.74;--p104:0.74;--p105:0.7;--p106:0.94;--p107:0.19;--p108:0;--p109:0;--p110:0;--p111:0;--p112:0;--p113:0;--p114:0;--p115:0;--p116:0.07;--p117:0.71;--p118:0.54;--p119:0.01;--p120:0.56;--p121:0.66;--p122:0;--p123:0;--p124:0;--p125:0;--p126:0;--p127:0;--p128:0;--p129:0;--p130:0;--p131:0;--p132:0;--p133:0;--p134:0.09;--p135:0.88;--p136:0.14;--p137:0;--p138:0;--p139:0;--p140:0;--p141:0;--p142:0;--p143:0;--p144:0;--p145:0;--p146:0;--p147:0;--p148:0;--p149:0.4;--p150:0.7;--p151:0.01;--p152:0;--p153:0;--p154:0;--p155:0;--p156:0;--p157:0;--p158:0;--p159:0;--p160:0;--p161:0;--p162:0;--p163:0.02;--p164:0.74;--p165:0.21;--p166:0;--p167:0;--p168:0;--p169:0;--p170:0;--p171:0;--p172:0;--p173:0;--p174:0;--p175:0;--p176:0;--p177:0;--p178:0.2;--p179:0.58;--p180:0;--p181:0;--p182:0;--p183:0;--p184:0;--p185:0;--p186:0;--p187:0;--p188:0;--p189:0;--p190:0;--p191:0;--p192:0;--p193:0;--p194:0;--p195:0}
+label[for=s9]::before{--img:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAOCAQAAAC1QeVaAAAAZ0lEQVR42mNgoDkIZLjMwIpdSpvhJ8MfhhUMctgkpzEsZmhn+MKwCZvu/QxWQPIpw0UGJkzJyQx7gHATw3sGA0xJQYatDJ1AXX1Ae3ECMYYHDMq4pdOAhjPhkmQF2m2KW68x0HmEAADK3BR+72fq0wAAAABJRU5ErkJggg==)}
+.bars>:nth-child(1){--y:var(--y0)}
+.bars>:nth-child(2){--y:var(--y1)}
+.bars>:nth-child(3){--y:var(--y2)}
+.bars>:nth-child(4){--y:var(--y3)}
+.bars>:nth-child(5){--y:var(--y4)}
+.bars>:nth-child(6){--y:var(--y5)}
+.bars>:nth-child(7){--y:var(--y6)}
+.bars>:nth-child(8){--y:var(--y7)}
+.bars>:nth-child(9){--y:var(--y8)}
+.bars>:nth-child(10){--y:var(--y9)}

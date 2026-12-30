@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>MNIST in CSS</title>
+<link rel="stylesheet" href="{{MODEL}}.css">
+<link rel="stylesheet" href="demo.css">
+<h1>A neural network in CSS</h1>
+<p>Draw a digit from 0 to 9. The style sheet reads it. This page has no JavaScript.</p>
+<form>
+<input type="radio" name="image" id="draw" checked>{{RADIOS}}
+<!-- form="none": the Clear button does not reset this one. -->
+<input type="checkbox" id="hover" form="none">
+<div class="pad">{{CELLS}}</div>
+<div class="ink">
+<div class="view">{{PIXELS}}</div>
+<div class="result"><div class="mnist">
+<div class="digit"></div>
+<ol class="bars">{{BARS}}</ol>
+</div></div>
+</div>
+<div class="tools">
+<button type="reset">Clear</button>
+<label for="hover">Draw without a mouse button</label>
+</div>
+<div class="samples"><label for="draw">Your drawing</label>{{LABELS}}</div>
+</form>
+</html>
